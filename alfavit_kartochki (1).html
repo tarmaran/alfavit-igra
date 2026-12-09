@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Английский алфавит — карточки с озвучкой</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    font-family: 'Segoe UI', 'Comic Sans MS', Arial, sans-serif;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #ff9a56 0%, #ff6b9d 100%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+}
+.container {
+    background: #fff;
+    border-radius: 24px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    max-width: 640px;
+    width: 100%;
+    padding: 24px 20px;
+    text-align: center;
+}
+h1 { color: #e05570; font-size: 1.5em; margin-bottom: 4px; }
+.subtitle { color: #8d5524; font-size: 0.95em; margin-bottom: 14px; }
+.card-wrap {
+    background: linear-gradient(160deg, #fff8f0, #ffeef4);
+    border: 4px solid #ffd1e3;
+    border-radius: 24px;
+    padding: 18px 12px 14px;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: transform .1s;
+    margin-bottom: 14px;
+}
+.card-wrap:active { transform: scale(0.97); }
+.letter {
+    font-size: clamp(80px, 26vw, 180px);
+    font-weight: bold;
+    color: #e05570;
+    line-height: 1.05;
+    letter-spacing: 0.02em;
+}
+.letter .small { color: #f4a460; }
+.word { font-size: 1.5em; color: #8d5524; margin-top: 10px; font-weight: bold; }
+.transl { font-size: 1.15em; color: #b0775a; margin-top: 2px; }
+.tap-hint { font-size: 0.9em; color: #c9a08a; margin-top: 10px; }
+.controls { display: flex; gap: 10px; justify-content: center; margin-bottom: 12px; flex-wrap: wrap; }
+.arrow {
+    font-size: 1.6em; padding: 10px 26px; border: none; border-radius: 14px;
+    background: #e05570; color: #fff; cursor: pointer; transition: background .15s;
+}
+.arrow:hover { background: #c74360; }
+.counter { color: #8d5524; font-weight: bold; font-size: 1.1em; align-self: center; min-width: 70px; }
+.toggles { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.chip {
+    padding: 9px 16px; border-radius: 999px; border: 2px solid #ffd1e3;
+    background: #fff; cursor: pointer; font-size: 0.95em; color: #8d5524; font-weight: bold;
+    transition: background .15s;
+}
+.chip.on { background: #ffe4ec; border-color: #e05570; color: #c74360; }
+.speaker-btn { font-size: 1.5em; padding: 10px 22px; border: none; border-radius: 14px; background: #f4a460; color: #fff; cursor: pointer; }
+.speaker-btn:hover { background: #d98e4a; }
+</style>
+</head>
+<body>
+<div class="container">
+    <h1>🔤 Английский алфавит</h1>
+    <div class="subtitle">Нажми на карточку — услышишь букву</div>
+    <div class="card-wrap" id="card" onclick="speakCurrent()">
+        <div class="letter" id="letter"></div>
+        <div class="word" id="word"></div>
+        <div class="transl" id="transl"></div>
+        <div class="tap-hint">👆 нажми на карточку</div>
+    </div>
+    <div class="controls">
+        <button class="arrow" id="prevBtn" onclick="prevLetter()" aria-label="Предыдущая буква">⬅️</button>
+        <span class="counter" id="counter"></span>
+        <button class="arrow" id="nextBtn" onclick="nextLetter()" aria-label="Следующая буква">➡️</button>
+    </div>
+    <div class="controls">
+        <button class="speaker-btn" onclick="speakCurrent()" aria-label="Озвучить букву">🔊</button>
+    </div>
+    <div class="toggles">
+        <button class="chip" id="slowChip" onclick="toggleSlow()">🐢 Медленно</button>
+        <button class="chip on" id="soundChip" onclick="toggleSound()">🔊 Звук</button>
+    </div>
+</div>
+<script>
+var letters = [
+    {big:'A', small:'a', word:'apple', transl:'яблоко'},
+    {big:'B', small:'b', word:'ball', transl:'мяч'},
+    {big:'C', small:'c', word:'cat', transl:'кот'},
+    {big:'D', small:'d', word:'dog', transl:'собака'},
+    {big:'E', small:'e', word:'egg', transl:'яйцо'},
+    {big:'F', small:'f', word:'fish', transl:'рыба'},
+    {big:'G', small:'g', word:'goat', transl:'коза'},
+    {big:'H', small:'h', word:'hat', transl:'шляпа'},
+    {big:'I', small:'i', word:'ice', transl:'лёд'},
+    {big:'J', small:'j', word:'jug', transl:'кувшин'},
+    {big:'K', small:'k', word:'kite', transl:'воздушный змей'},
+    {big:'L', small:'l', word:'lion', transl:'лев'},
+    {big:'M', small:'m', word:'moon', transl:'луна'},
+    {big:'N', small:'n', word:'nest', transl:'гнездо'},
+    {big:'O', small:'o', word:'orange', transl:'апельсин'},
+    {big:'P', small:'p', word:'pig', transl:'свинка'},
+    {big:'Q', small:'q', word:'queen', transl:'королева'},
+    {big:'R', small:'r', word:'rain', transl:'дождь'},
+    {big:'S', small:'s', word:'sun', transl:'солнце'},
+    {big:'T', small:'t', word:'tree', transl:'дерево'},
+    {big:'U', small:'u', word:'umbrella', transl:'зонт'},
+    {big:'V', small:'v', word:'van', transl:'фургон'},
+    {big:'W', small:'w', word:'water', transl:'вода'},
+    {big:'X', small:'x', word:'box', transl:'коробка'},
+    {big:'Y', small:'y', word:'yellow', transl:'жёлтый'},
+    {big:'Z', small:'z', word:'zoo', transl:'зоопарк'}
+];
+var idx = 0;
+var slow = false;
+var soundOn = true;
+
+function letterPhonetic(big, small) {
+    // Z — только «зэд» (британское произношение)
+    if (big === 'Z') return 'zed';
+    return big;
+}
+
+function render() {
+    var L = letters[idx];
+    document.getElementById('letter').innerHTML = L.big + '<span class="small">' + L.small + '</span>';
+    document.getElementById('word').textContent = L.word;
+    document.getElementById('transl').textContent = L.transl;
+    document.getElementById('counter').textContent = (idx + 1) + ' / 26';
+}
+
+function speakCurrent() {
+    if (!soundOn) return;
+    var L = letters[idx];
+    try {
+        if (window.speechSynthesis) {
+            speechSynthesis.cancel();
+            var u1 = new SpeechSynthesisUtterance(letterPhonetic(L.big, L.small));
+            u1.lang = 'en-GB';
+            u1.rate = slow ? 0.5 : 0.8;
+            speechSynthesis.speak(u1);
+        }
+    } catch(e) {}
+}
+
+function prevLetter() { idx = (idx - 1 + letters.length) % letters.length; render(); speakCurrent(); }
+function nextLetter() { idx = (idx + 1) % letters.length; render(); speakCurrent(); }
+
+function toggleSlow() {
+    slow = !slow;
+    document.getElementById('slowChip').classList.toggle('on', slow);
+}
+function toggleSound() {
+    soundOn = !soundOn;
+    var chip = document.getElementById('soundChip');
+    chip.classList.toggle('on', soundOn);
+    chip.textContent = soundOn ? '🔊 Звук' : '🔇 Звук';
+    if (soundOn) speakCurrent(); else if (window.speechSynthesis) speechSynthesis.cancel();
+}
+
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'ArrowLeft') prevLetter();
+    else if (e.key === 'ArrowRight') nextLetter();
+    else if (e.key === ' ') { e.preventDefault(); speakCurrent(); }
+});
+
+render();
+</script>
+</body>
+</html>
