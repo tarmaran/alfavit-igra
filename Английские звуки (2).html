@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Английские звуки</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background:#f5f2ec; color:#2c2a26;
+    display:flex; flex-direction:column; align-items:center;
+    min-height:100vh; user-select:none; touch-action:pan-y;
+  }
+  header { width:100%; text-align:center; padding:14px 12px 6px; }
+  h1 { font-size:22px; font-weight:700; letter-spacing:.3px; }
+  .sub { font-size:12.5px; color:#8a8577; margin-top:3px; }
+  #status { font-size:12.5px; color:#8a8577; margin-top:2px; min-height:16px; }
+  #counter { font-size:13.5px; color:#8a8577; margin-top:4px; min-height:18px; }
+  #counter b { color:#2c2a26; }
+  #stage { flex:1; display:flex; align-items:center; justify-content:center; width:100%; padding:8px; }
+  #card {
+    width:min(78vw, 340px); height:min(78vw, 340px);
+    background:#fffdf8; border-radius:28px;
+    box-shadow:0 10px 30px rgba(60,50,30,.14), 0 2px 6px rgba(60,50,30,.08);
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+    transition:opacity .18s, transform .18s;
+  }
+  #card.playing { transform:scale(.97); opacity:.85; }
+  #symbol { font-size:min(16vw, 74px); font-weight:600; color:#2c2a26; font-family:Georgia, "Times New Roman", serif; }
+  .controls { display:flex; gap:12px; padding:6px 0 2px; }
+  .btn {
+    border:none; border-radius:18px; padding:13px 22px;
+    font-size:16px; font-weight:600; cursor:pointer; color:#fff;
+    background:#4a6fa5; box-shadow:0 4px 10px rgba(74,111,165,.3);
+    transition:transform .1s, opacity .1s;
+  }
+  .btn:active { transform:scale(.95); opacity:.85; }
+  .btn.secondary { background:#8a8577; box-shadow:0 4px 10px rgba(138,133,119,.3); }
+  .nav { display:flex; gap:12px; padding:10px 0 4px; }
+  .nav .btn { padding:13px 30px; }
+  footer { padding:10px 12px 16px; font-size:12px; color:#a09a8b; text-align:center; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Английские звуки</h1>
+    <div class="sub">44 звука · ваш голос</div>
+    <div id="status">загрузка записи…</div>
+    <div id="counter"></div>
+  </header>
+
+  <div id="stage">
+    <div id="card"><span id="symbol"></span></div>
+  </div>
+
+  <div class="controls">
+    <button class="btn secondary" id="slowBtn">🐢 Медленно</button>
+    <button class="btn" id="playBtn">🔊 Звук</button>
+  </div>
+  <div class="nav">
+    <button class="btn secondary" id="prevBtn">‹</button>
+    <button class="btn secondary" id="nextBtn">›</button>
+  </div>
+  <footer>Стрелки · свайп · тап по карточке — повтор звука<br>© Миронов А.В.</footer>
+
+<script>
+var SYMBOLS = ["/iː/","/ɪ/","/e/","/æ/","/ɑː/","/ɒ/","/ɔː/","/ʊ/","/uː/","/ʌ/","/ɜː/","/ə/","/eɪ/","/aɪ/","/ɔɪ/","/aʊ/","/əʊ/","/ɪə/","/eə/","/ʊə/","/p/","/b/","/t/","/d/","/k/","/g/","/f/","/v/","/θ/","/ð/","/s/","/z/","/ʃ/","/ʒ/","/tʃ/","/dʒ/","/m/","/n/","/ŋ/","/h/","/l/","/r/","/w/","/j/"];
+var GROUPS = [{"from":0,"to":12,"name":"Гласные"},{"from":12,"to":20,"name":"Дифтонги"},{"from":20,"to":44,"name":"Согласные"}];
+var AUDIO_URL = "https://raw.githubusercontent.com/tarmaran/alfavit-igra/main/zvuki.m4a";
+var cur = 0;
+var chunks = null;         // [start, end] в секундах
+var audioCtx = null;
+var srcNode = null;        // buffer + segment
+var rawBuffer = null;
+var autoPlay = true;
+
+function fmt(n){ return (n<10?"0":"")+n; }
+
+function status(msg){ document.getElementById("status").textContent = msg; }
+
+function updateCounter(){
+  var g = null;
+  for (var i=0;i<GROUPS.length;i++){ if (cur>=GROUPS[i].from && cur<GROUPS[i].to){ g=GROUPS[i]; break; } }
+  var idxIn = cur - g.from + 1, total = g.to - g.from;
+  document.getElementById("counter").innerHTML =
+    "<b>" + SYMBOLS[cur] + "</b> · " + fmt(cur+1) + "/44 · " + g.name + " " + idxIn + "/" + total;
+}
+
+function render(){
+  document.getElementById("symbol").textContent = SYMBOLS[cur];
+  updateCounter();
+}
+
+function showCard(n, dir){
+  if (n<0) n = SYMBOLS.length-1;
+  if (n>=SYMBOLS.length) n = 0;
+  cur = n;
+  var card = document.getElementById("card");
+  card.style.opacity = 0;
+  card.style.transform = dir>0 ? "translateX(24px)" : "translateX(-24px)";
+  setTimeout(function(){
+    render();
+    card.style.opacity = 1;
+    card.style.transform = "translateX(0)";
+  }, 160);
+  if (autoPlay) playCurrent(false);
+}
+
+function getCtx(){
+  if (!audioCtx){
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    audioCtx = new AC();
+  }
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+
+function decodeData(cb){
+  // callback-совместимая расшифровка (работает и на старых iOS)
+  var ctx = getCtx();
+  if (!ctx){ status("аудио не поддерживается"); return; }
+  fetch(AUDIO_URL)
+    .then(function(r){ if(!r.ok) throw new Error(); return r.arrayBuffer(); })
+    .then(function(buf){
+      ctx.decodeAudioData(buf, function(decoded){
+        rawBuffer = decoded;
+        findChunks();
+        status("");
+        if (autoPlay) playCurrent(false);
+      }, function(){
+        status("запись не расшифрована");
+      });
+    })
+    .catch(function(){ status("запись недоступна"); });
+}
+
+function findChunks(){
+  var ch = rawBuffer.getChannelData(0), sr = rawBuffer.sampleRate;
+  var W = Math.round(sr*0.02), n = Math.floor(ch.length/W);
+  var energies = new Array(n);
+  var i, j, e, sum;
+  for (i=0;i<n;i++){
+    sum = 0;
+    for (j=i*W; j<(i+1)*W; j++){ var v = ch[j]; sum += v*v; }
+    energies[i] = Math.sqrt(sum/W);
+  }
+  var mx = 0;
+  for (i=0;i<n;i++) if (energies[i]>mx) mx = energies[i];
+  var thr = Math.max(mx*0.09, 0.008);
+  var speech = new Array(n);
+  for (i=0;i<n;i++) speech[i] = energies[i] > thr;
+  // сглаживание: расширяем речь на 1 окно, убираем короткие тишины/всплески
+  var sp2 = speech.slice();
+  for (i=1;i<n-1;i++){ if (speech[i-1]||speech[i+1]) sp2[i]=true; }
+  speech = sp2;
+  var segs = [], inSeg = false, start = 0;
+  for (i=0;i<n;i++){
+    if (speech[i] && !inSeg){ inSeg=true; start=i; }
+    else if (!speech[i] && inSeg){ inSeg=false; segs.push([start*W/sr, i*W/sr]); }
+  }
+  if (inSeg) segs.push([start*W/sr, n*W/sr]);
+  // слить сегменты с паузами короче 0.45 с
+  var merged = [];
+  for (i=0;i<segs.length;i++){
+    if (merged.length && segs[i][0] - merged[merged.length-1][1] < 0.45){
+      merged[merged.length-1][1] = segs[i][1];
+    } else merged.push(segs[i].slice());
+  }
+  chunks = merged;
+  fitChunks();
+}
+
+function fitChunks(){
+  if (!chunks) return;
+  if (chunks.length === SYMBOLS.length) return;
+  if (chunks.length > SYMBOLS.length){
+    // лишние куски — влить в соседние
+    while (chunks.length > SYMBOLS.length){
+      var idx = 1, best = 1e9, bi = 1;
+      for (var i=1;i<chunks.length;i++){
+        var d = chunks[i][0]-chunks[i-1][1];
+        if (d < best){ best = d; bi = i; }
+      }
+      chunks[bi-1][1] = chunks[bi][1];
+      chunks.splice(bi,1);
+    }
+  } else {
+    // не хватает кусков — расширяем соседние от краёв пропорционально
+    var total = rawBuffer.duration;
+    while (chunks.length < SYMBOLS.length){
+      var newC = [], k;
+      var ratio = SYMBOLS.length / chunks.length;
+      for (k=0;k<SYMBOLS.length;k++){
+        var a = k/ratio, b = (k+1)/ratio;
+        var i0 = Math.floor(a), i1 = Math.min(Math.floor(b), chunks.length-1);
+        var t0 = chunks[i0][0] + (a-i0)*(chunks[i0][1]-chunks[i0][0]);
+        var t1 = chunks[i1][0] + (b-i1)*(chunks[i1][1]-chunks[i1][0]);
+        newC.push([t0, Math.max(t1, t0+0.05)]);
+      }
+      chunks = newC;
+    }
+  }
+}
+
+function playCurrent(slow){
+  if (!rawBuffer || !chunks){ autoPlay = true; decodeData(); return; }
+  var ctx = getCtx();
+  if (!ctx) return;
+  if (srcNode){ try{ srcNode.stop(); }catch(e){} srcNode = null; }
+  var seg = chunks[Math.min(cur, chunks.length-1)];
+  var b = ctx.createBuffer(1, Math.ceil((seg[1]-seg[0])*rawBuffer.sampleRate)+2, rawBuffer.sampleRate);
+  b.copyToChannel(rawBuffer.getChannelData(0).subarray(Math.floor(seg[0]*rawBuffer.sampleRate),
+      Math.min(Math.ceil(seg[1]*rawBuffer.sampleRate), rawBuffer.length)), 0);
+  var src = ctx.createBufferSource();
+  src.buffer = b;
+  if (slow) src.playbackRate.value = 0.67;
+  src.connect(ctx.destination);
+  var card = document.getElementById("card");
+  src.onended = function(){ card.classList.remove("playing"); srcNode = null; };
+  card.classList.add("playing");
+  srcNode = src;
+  src.start();
+}
+
+document.getElementById("card").addEventListener("click", function(){ playCurrent(false); });
+document.getElementById("playBtn").addEventListener("click", function(){ playCurrent(false); });
+document.getElementById("slowBtn").addEventListener("click", function(){ playCurrent(true); });
+document.getElementById("prevBtn").addEventListener("click", function(){ showCard(cur-1, -1); });
+document.getElementById("nextBtn").addEventListener("click", function(){ showCard(cur+1, 1); });
+
+document.addEventListener("keydown", function(e){
+  if (e.key === "ArrowLeft") showCard(cur-1, -1);
+  if (e.key === "ArrowRight") showCard(cur+1, 1);
+});
+
+var tx = null;
+document.addEventListener("touchstart", function(e){ tx = e.touches[0].clientX; }, {passive:true});
+document.addEventListener("touchend", function(e){
+  if (tx === null) return;
+  var dx = e.changedTouches[0].clientX - tx; tx = null;
+  if (Math.abs(dx) > 50) showCard(cur + (dx<0?1:-1), dx<0?1:-1);
+}, {passive:true});
+
+render();
+decodeData();
+</script>
+</body>
+</html>
