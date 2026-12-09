@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Игры с алфавитом</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    min-height:100vh;
+    background: linear-gradient(160deg,#4a90d9 0%,#7bb8f0 50%,#a8d5f5 100%);
+    display:flex; align-items:center; justify-content:center;
+    padding:16px;
+  }
+  .container { width:100%; max-width:560px; }
+  .screen { display:none; text-align:center; color:#fff; }
+  .screen.active { display:block; }
+
+  .card {
+    background:#fff; color:#2c3e50;
+    border-radius:24px;
+    padding:28px 20px;
+    box-shadow:0 12px 40px rgba(0,0,0,.25);
+  }
+
+  h1 { font-size:1.7em; margin-bottom:6px; text-shadow:0 2px 6px rgba(0,0,0,.3); }
+  .subtitle { font-size:1.05em; opacity:.95; margin-bottom:22px; text-shadow:0 1px 3px rgba(0,0,0,.3); }
+
+  .menu-btn {
+    display:block; width:100%; max-width:380px; margin:14px auto;
+    padding:20px 16px; font-size:1.25em; font-weight:bold;
+    color:#fff; border:none; border-radius:18px; cursor:pointer;
+    box-shadow:0 6px 0 rgba(0,0,0,.2);
+    transition:transform .1s, box-shadow .1s;
+  }
+  .menu-btn:active { transform:translateY(4px); box-shadow:0 2px 0 rgba(0,0,0,.2); }
+  .btn-missing { background:linear-gradient(135deg,#f39c12,#e67e22); }
+  .btn-collect { background:linear-gradient(135deg,#27ae60,#1e8449); }
+  .btn-back {
+    background:linear-gradient(135deg,#95a5a6,#7f8c8d);
+    padding:12px 24px; font-size:1em; border-radius:14px; border:none;
+    color:#fff; font-weight:bold; cursor:pointer; margin-top:16px;
+    box-shadow:0 4px 0 rgba(0,0,0,.2);
+  }
+  .btn-back:active { transform:translateY(3px); box-shadow:0 1px 0 rgba(0,0,0,.2); }
+
+  .topbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px; }
+  .badge {
+    background:rgba(255,255,255,.25); border-radius:14px;
+    padding:8px 14px; font-weight:bold; font-size:1em; color:#fff;
+  }
+  .toggles { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+  .toggle {
+    background:#fff; color:#2c3e50; border:none; border-radius:14px;
+    padding:8px 14px; font-size:.95em; font-weight:bold; cursor:pointer;
+    opacity:.55;
+  }
+  .toggle.on { opacity:1; box-shadow:0 0 0 3px #f1c40f inset; }
+
+  .chain { display:flex; justify-content:center; gap:8px; margin:18px 0; flex-wrap:wrap; }
+  .chain-cell {
+    width:64px; height:76px; border-radius:16px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:2.4em; font-weight:bold; color:#2c3e50;
+    background:#f4f6f7; border:3px solid #d5dbdb;
+  }
+  .chain-cell.hidden {
+    background:#f1c40f; border-color:#d4ac0d; color:#7d6608;
+    font-size:2em; cursor:default;
+  }
+
+  .options { display:grid; grid-template-columns:1fr 1fr; gap:12px; max-width:360px; margin:0 auto; }
+  .opt {
+    padding:18px 8px; font-size:2em; font-weight:bold;
+    border:none; border-radius:16px; cursor:pointer;
+    background:#eaf2f8; color:#2c3e50; border:3px solid #aed6f1;
+    transition:transform .1s;
+  }
+  .opt:active { transform:scale(.95); }
+  .opt.correct { background:#d5f5e3; border-color:#27ae60; }
+  .opt.wrong {
+    background:#fdedec; border-color:#e74c3c;
+    animation:shake .35s;
+  }
+  @keyframes shake {
+    0%,100%{transform:translateX(0)}
+    25%{transform:translateX(-6px)}
+    50%{transform:translateX(6px)}
+    75%{transform:translateX(-4px)}
+  }
+
+  .feedback { min-height:34px; margin-top:14px; font-size:1.15em; font-weight:bold; }
+  .feedback.ok { color:#1e8449; }
+  .feedback.err { color:#c0392b; }
+
+  .progress-bar { background:rgba(255,255,255,.3); border-radius:10px; height:14px; margin:10px 0 0; overflow:hidden; }
+  .progress-fill { background:#f1c40f; height:100%; width:0%; border-radius:10px; transition:width .3s; }
+
+  .grid-letters { display:grid; grid-template-columns:repeat(6,1fr); gap:8px; max-width:460px; margin:14px auto; }
+  .lcell {
+    aspect-ratio:1; border-radius:12px; font-size:1.5em; font-weight:bold;
+    display:flex; align-items:center; justify-content:center;
+    background:#eaf2f8; color:#2c3e50; border:3px solid #aed6f1; cursor:pointer;
+    transition:transform .1s;
+  }
+  .lcell:active { transform:scale(.92); }
+  .lcell.done { background:#d5f5e3; border-color:#27ae60; color:#1e8449; cursor:default; }
+  .lcell.next { box-shadow:0 0 0 4px #f1c40f inset; }
+  .lcell.wrong { animation:shake .35s; background:#fdedec; border-color:#e74c3c; }
+
+  .final-big { font-size:2.6em; margin:10px 0; }
+  .final-text { font-size:1.3em; font-weight:bold; margin-bottom:8px; }
+  .hint { font-size:.9em; color:#7f8c8d; margin-top:14px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- МЕНЮ -->
+  <div class="screen active" id="menuScreen">
+    <h1>🇬🇧 Игры с алфавитом<br>от Андрея Владимировича</h1>
+    <p class="subtitle">Выберите игру:</p>
+    <div class="card">
+      <button class="menu-btn btn-missing" onclick="startMissing()">❓ Какая буква пропала?</button>
+      <button class="menu-btn btn-collect" onclick="startCollect()">🔤 Собери алфавит</button>
+    </div>
+  </div>
+
+  <!-- ИГРА 1 -->
+  <div class="screen" id="missingScreen">
+    <div class="card">
+      <div class="topbar">
+        <span class="badge" id="mScore">Очки: 0</span>
+        <span class="badge" id="mQnum">Вопрос: 1/10</span>
+      </div>
+      <div class="toggles">
+        <button class="toggle" id="mSlowBtn" onclick="toggleSlow('m')">🐢 Медленно</button>
+        <button class="toggle" id="mSoundBtn" onclick="toggleSound('m')">🔊 Звук: вкл</button>
+      </div>
+      <p style="margin-top:14px;font-weight:bold;">Which letter is missing?</p>
+      <div class="chain" id="mChain"></div>
+      <div class="options" id="mOptions"></div>
+      <div class="feedback" id="mFeedback"></div>
+      <div class="progress-bar"><div class="progress-fill" id="mProg"></div></div>
+      <button class="btn-back" onclick="exitToMenu('m')">← К меню</button>
+      <p class="hint">Прогресс сбрасывается при выходе в меню</p>
+    </div>
+  </div>
+
+  <!-- ИГРА 2 -->
+  <div class="screen" id="collectScreen">
+    <div class="card">
+      <div class="topbar">
+        <span class="badge" id="cStep">Буква: A</span>
+        <span class="badge" id="cTime">Время: 0 с</span>
+        <span class="badge" id="cBest">Рекорд: —</span>
+      </div>
+      <div class="toggles">
+        <button class="toggle" id="cSlowBtn" onclick="toggleSlow('c')">🐢 Медленно</button>
+        <button class="toggle" id="cSoundBtn" onclick="toggleSound('c')">🔊 Звук: вкл</button>
+      </div>
+      <p style="margin-top:14px;font-weight:bold;">Нажимай буквы по порядку: A, B, C…</p>
+      <div class="grid-letters" id="cGrid"></div>
+      <div class="feedback" id="cFeedback"></div>
+      <button class="btn-back" onclick="exitToMenu('c')">← К меню</button>
+      <p class="hint">Прогресс сбрасывается при выходе в меню, рекорд сохраняется</p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+var LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+
+/* ---------- Озвучка ---------- */
+var soundOn = { m:true, c:true };
+var slowOn  = { m:false, c:false };
+var voiceCache = null;
+
+function pickVoice() {
+  var vs = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+  if (!vs.length) return null;
+  var en = vs.filter(function(v){ return /^en(-|_|$)/i.test(v.lang); });
+  var gb = en.filter(function(v){ return /GB/i.test(v.lang); });
+  return gb[0] || en[0] || vs[0];
+}
+if (window.speechSynthesis) {
+  speechSynthesis.onvoiceschanged = function(){ voiceCache = pickVoice(); };
+  voiceCache = pickVoice();
+}
+function speakLetter(L) {
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  if (L.toUpperCase() === "Z") { speakText("zed"); return; }
+  speakText(L.toUpperCase());
+}
+function speakText(t) {
+  if (!window.speechSynthesis) return;
+  var u = new SpeechSynthesisUtterance(t);
+  if (!voiceCache) voiceCache = pickVoice();
+  if (voiceCache) { u.voice = voiceCache; u.lang = voiceCache.lang; }
+  else u.lang = "en-GB";
+  u.rate = 0.55; u.pitch = 1.1;
+  speechSynthesis.speak(u);
+}
+
+function toggleSlow(k) {
+  slowOn[k] = !slowOn[k];
+  var b = document.getElementById(k+"SlowBtn");
+  b.classList.toggle("on", slowOn[k]);
+  if (slowOn[k]) demoSpeak();
+}
+function toggleSound(k) {
+  soundOn[k] = !soundOn[k];
+  var b = document.getElementById(k+"SoundBtn");
+  b.classList.toggle("on", soundOn[k]);
+  b.textContent = soundOn[k] ? "🔊 Звук: вкл" : "🔇 Звук: выкл";
+}
+function demoSpeak() {
+  if (!window.speechSynthesis) return;
+  var u = new SpeechSynthesisUtterance("A");
+  if (voiceCache) { u.voice = voiceCache; u.lang = voiceCache.lang; }
+  else u.lang = "en-GB";
+  u.rate = slowOn.m ? 0.35 : 0.7; u.pitch = 1.1;
+  speechSynthesis.speak(u);
+}
+function sayLetter(k, L) {
+  if (!soundOn[k]) return;
+  var r = slowOn[k] ? 0.35 : 0.7;
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  if (L.toUpperCase() === "Z") { speakRate("zed", r); return; }
+  speakRate(L.toUpperCase(), r);
+}
+function speakRate(t, r) {
+  var u = new SpeechSynthesisUtterance(t);
+  if (!voiceCache) voiceCache = pickVoice();
+  if (voiceCache) { u.voice = voiceCache; u.lang = voiceCache.lang; }
+  else u.lang = "en-GB";
+  u.rate = r; u.pitch = 1.1;
+  speechSynthesis.speak(u);
+}
+
+function show(id) {
+  document.querySelectorAll(".screen").forEach(function(s){ s.classList.remove("active"); });
+  document.getElementById(id).classList.add("active");
+}
+
+/* ---------- ИГРА 1: Какая буква пропала ---------- */
+var mState = null;
+
+function startMissing() {
+  mState = { score:0, qnum:0, chain:[], missingIdx:0, options:[], answer:"", locked:false, finished:false };
+  show("missingScreen");
+  nextMissingQuestion();
+}
+function resetMissing() { mState = null; }
+
+function idx(i) { return (i + 26) % 26; }
+
+function nextMissingQuestion() {
+  var s = mState;
+  s.qnum++;
+  if (s.qnum > 10) { finishMissing(); return; }
+  s.locked = false;
+  document.getElementById("mFeedback").textContent = "";
+  document.getElementById("mFeedback").className = "feedback";
+  document.getElementById("mScore").textContent = "Очки: " + s.score;
+  document.getElementById("mQnum").textContent = "Вопрос: " + s.qnum + "/10";
+  document.getElementById("mProg").style.width = ((s.qnum-1)/10*100) + "%";
+
+  var start = Math.floor(Math.random()*(26-5));
+  s.missingIdx = 1 + Math.floor(Math.random()*3);
+  s.chain = [];
+  for (var i=0;i<5;i++) s.chain.push(LETTERS[idx(start+i)]);
+  s.answer = s.chain[s.missingIdx];
+
+  // 4 варианта: правильный + 3 соседних по алфавиту, перемешаны
+  var set = [s.answer];
+  var cand = [LETTERS[idx(start+s.missingIdx-1)], LETTERS[idx(start+s.missingIdx+1)],
+              LETTERS[idx(start+s.missingIdx-2)], LETTERS[idx(start+s.missingIdx+2)]];
+  for (var j=0; j<cand.length && set.length<4; j++) if (set.indexOf(cand[j])<0) set.push(cand[j]);
+  set.sort(function(){ return Math.random()-0.5; });
+  s.options = set;
+
+  renderChain(); renderOptions();
+}
+function renderChain() {
+  var el = document.getElementById("mChain");
+  el.innerHTML = "";
+  mState.chain.forEach(function(L, i) {
+    var d = document.createElement("div");
+    d.className = "chain-cell" + (i===mState.missingIdx ? " hidden" : "");
+    d.textContent = i===mState.missingIdx ? "?" : L;
+    el.appendChild(d);
+  });
+}
+function renderOptions() {
+  var el = document.getElementById("mOptions");
+  el.innerHTML = "";
+  mState.options.forEach(function(L) {
+    var b = document.createElement("button");
+    b.className = "opt"; b.textContent = L;
+    b.onclick = function(){ answerMissing(L, b); };
+    el.appendChild(b);
+  });
+}
+function answerMissing(L, btn) {
+  var s = mState;
+  if (s.locked) return;
+  if (L === s.answer) {
+    s.locked = true;
+    btn.classList.add("correct");
+    s.score++;
+    document.getElementById("mScore").textContent = "Очки: " + s.score;
+    var fb = document.getElementById("mFeedback");
+    fb.textContent = "✅ " + L + "! Верно!";
+    fb.className = "feedback ok";
+    sayLetter("m", L);
+    document.getElementById("mProg").style.width = (s.qnum/10*100) + "%";
+    setTimeout(function(){ nextMissingQuestion(); }, 1100);
+  } else {
+    btn.classList.add("wrong");
+    var fb = document.getElementById("mFeedback");
+    fb.textContent = "Попробуй ещё раз!";
+    fb.className = "feedback err";
+    setTimeout(function(){ btn.classList.remove("wrong"); }, 400);
+  }
+}
+function finishMissing() {
+  var s = mState;
+  var c = document.querySelector("#missingScreen .card");
+  var msg = s.score===10 ? "🎉 Perfect!" : s.score>=7 ? "👍 Well done!" : "💪 Good try!";
+  c.innerHTML =
+    "<div class='final-big'>" + s.score + "/10</div>" +
+    "<div class='final-text'>" + msg + "</div>" +
+    "<button class='menu-btn btn-missing' onclick='startMissing()'>Играть снова</button>" +
+    "<button class='btn-back' onclick='exitToMenu(\"m\")'>← К меню</button>";
+}
+
+/* ---------- ИГРА 2: Собери алфавит ---------- */
+var cState = null;
+
+function startCollect() {
+  cState = { next:0, seq:[], t0:0, timer:null, finished:false };
+  show("collectScreen");
+  cState.seq = LETTERS.slice().sort(function(){ return Math.random()-0.5; });
+  renderCollect();
+  cState.t0 = Date.now();
+  cState.timer = setInterval(updateTime, 500);
+}
+function resetCollect() {
+  if (cState && cState.timer) clearInterval(cState.timer);
+  cState = null;
+}
+function updateTime() {
+  if (!cState || cState.finished) return;
+  var sec = Math.floor((Date.now()-cState.t0)/1000);
+  document.getElementById("cTime").textContent = "Время: " + sec + " с";
+}
+function renderCollect() {
+  var best = localStorage.getItem("alphabetBest");
+  document.getElementById("cBest").textContent = "Рекорд: " + (best ? best + " с" : "—");
+  document.getElementById("cStep").textContent = "Буква: " + LETTERS[cState.next];
+  document.getElementById("cFeedback").textContent = "";
+  document.getElementById("cFeedback").className = "feedback";
+  var el = document.getElementById("cGrid");
+  el.innerHTML = "";
+  cState.seq.forEach(function(L) {
+    var d = document.createElement("div");
+    d.className = "lcell" + (LETTERS.indexOf(L) < cState.next ? " done" : "");
+    d.textContent = L;
+    d.onclick = function(){ clickLetter(L, d); };
+    el.appendChild(d);
+  });
+}
+function clickLetter(L, el) {
+  var s = cState;
+  if (s.finished) return;
+  if (L === LETTERS[s.next]) {
+    el.classList.add("done");
+    sayLetter("c", L);
+    s.next++;
+    if (s.next >= 26) { finishCollect(); return; }
+    document.getElementById("cStep").textContent = "Буква: " + LETTERS[s.next];
+  } else {
+    el.classList.add("wrong");
+    var fb = document.getElementById("cFeedback");
+    fb.textContent = "Нужна буква " + LETTERS[s.next] + "!";
+    fb.className = "feedback err";
+    setTimeout(function(){ el.classList.remove("wrong"); }, 400);
+  }
+}
+function finishCollect() {
+  var s = cState;
+  s.finished = true;
+  clearInterval(s.timer);
+  var sec = Math.floor((Date.now()-s.t0)/1000);
+  document.getElementById("cTime").textContent = "Время: " + sec + " с";
+  var best = parseInt(localStorage.getItem("alphabetBest") || "999999", 10);
+  if (sec < best) { localStorage.setItem("alphabetBest", sec); best = sec; }
+  document.getElementById("cBest").textContent = "Рекорд: " + best + " с";
+  var fb = document.getElementById("cFeedback");
+  fb.textContent = "🎉 Готово за " + sec + " с! Отлично!";
+  fb.className = "feedback ok";
+}
+
+/* ---------- Выход в меню: полный сброс прогресса ---------- */
+function exitToMenu(k) {
+  if (k === "m") resetMissing();
+  if (k === "c") resetCollect();
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  show("menuScreen");
+}
+</script>
+</body>
+</html>
