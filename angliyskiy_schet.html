@@ -289,5 +289,68 @@ render(false);
   };
 })();
 </script>
+<script>
+/* Звуковой предохранитель: один звук за раз, независимо от кода игры */
+(function(){
+  if (window.__zvukGuard) return;
+  window.__zvukGuard = true;
+
+  function norm(s){
+    s = (s || '').toString().toLowerCase();
+    var m = s.split('/').pop().split('?')[0];
+    m = m.replace(/\.mp3$/, '');
+    return m.replace(/[^a-zа-яё0-9]/gi, '');
+  }
+
+  var active = null, activeSince = 0;
+
+  function anythingPlaying(){
+    var els = document.querySelectorAll('audio');
+    for (var i = 0; i < els.length; i++){
+      if (!els[i].paused && !els[i].ended) return true;
+    }
+    return false;
+  }
+
+  function canPlay(key){
+    var now = Date.now();
+    if (key === active && now - activeSince < 1500) return false; /* дубль клика */
+    if (key === active && now - activeSince < 3000 && !anythingPlaying()) {
+      if (now - activeSince < 3000) return false; /* повтор того же слова */
+    }
+    if (anythingPlaying()) return false; /* уже что-то звучит */
+    return true;
+  }
+
+  function take(key){ active = key; activeSince = Date.now(); }
+
+  function stopAll(){
+    try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch(e){}
+    var els = document.querySelectorAll('audio');
+    for (var i = 0; i < els.length; i++){
+      try { els[i].pause(); els[i].currentTime = 0; } catch(e){}
+    }
+  }
+
+  try {
+    var origSpeak = speechSynthesis.speak.bind(speechSynthesis);
+    speechSynthesis.speak = function(u){
+      var key = norm(u && u.text);
+      if (!canPlay(key)) return;
+      take(key); stopAll(); origSpeak(u);
+    };
+  } catch(e){}
+
+  try {
+    var origPlay = HTMLAudioElement.prototype.play;
+    HTMLAudioElement.prototype.play = function(){
+      var key = norm(this.currentSrc || this.src);
+      if (!canPlay(key)) return Promise.resolve();
+      take(key); stopAll();
+      return origPlay.apply(this, arguments);
+    };
+  } catch(e){}
+})();
+</script>
 </body>
 </html>
