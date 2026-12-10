@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Английский счёт — Миронов А.В.</title>
+<style>
+body{margin:0;font-family:Arial,sans-serif;background:linear-gradient(160deg,#e0f2ff,#f7f0ff);min-height:100vh;display:flex;flex-direction:column;align-items:center}
+h1{font-size:22px;color:#2b3a67;text-align:center;margin:14px 8px 6px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px}
+.tabs button{padding:8px 14px;border:2px solid #7aa5d8;border-radius:20px;background:#fff;font-size:15px;cursor:pointer}
+.tabs button.on{background:#2b6cb0;color:#fff;border-color:#2b6cb0}
+.nav{display:flex;gap:14px;align-items:center;margin:8px}
+.nav button{font-size:24px;padding:6px 16px;border:1px solid #bbb;border-radius:12px;background:#fff;cursor:pointer}
+.counter{font-size:17px;color:#555;min-width:64px;text-align:center}
+.opts{display:flex;gap:10px;margin:4px}
+.opts button{padding:7px 13px;border:2px solid #ccc;border-radius:18px;background:#fff;font-size:14px;cursor:pointer}
+.opts button.on{border-color:#2b6cb0;background:#e8f1fd}
+.card{margin:12px;width:min(80vw,340px);padding:26px 10px;border-radius:24px;background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.12);text-align:center;cursor:pointer;user-select:none}
+.card .emo{font-size:64px}
+.card .num{font-size:40px;color:#2b3a67;font-weight:bold;margin-top:6px}
+.card .word{font-size:34px;color:#2b6cb0;font-weight:bold;margin-top:4px}
+.card .hint{font-size:14px;color:#888;margin-top:8px}
+#status{min-height:20px;font-size:13px;color:#666;margin:4px}
+#helpBtn{position:fixed;right:14px;bottom:56px;width:46px;height:46px;border-radius:50%;border:none;background:#2b6cb0;color:#fff;font-size:19px;box-shadow:0 3px 10px rgba(0,0,0,.3);cursor:pointer;z-index:50}
+#helpBox{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.45);z-index:100}
+#helpBox .win{background:#fff;max-width:520px;max-height:82vh;overflow:auto;margin:6vh auto;padding:16px 18px;border-radius:14px;font-size:14px;line-height:1.5}
+#helpBox h3{margin:14px 0 4px;color:#2b3a67}
+#helpBox .x{float:right;font-size:20px;cursor:pointer;color:#888}
+#helpBox button{padding:7px 13px;margin:4px 6px 4px 0;border:1px solid #7aa5d8;border-radius:10px;background:#e8f1fd;cursor:pointer}
+#diagOut{margin:8px 0;white-space:pre-wrap;color:#444;font-size:13px;background:#f5f7fb;border-radius:8px;padding:8px;display:none}
+footer{margin-top:auto;padding:12px;color:#fff;font-size:14px;background:#2b3a67;width:100%;box-sizing:border-box;text-align:center}
+</style>
+</head>
+<body>
+<h1>🔢 Английский счёт от Андрея Владимировича</h1>
+<div class="tabs">
+  <button class="tab on" data-t="0">0–10</button>
+  <button class="tab" data-t="1">11–20</button>
+  <button class="tab" data-t="2">Круглые числа</button>
+</div>
+<div class="nav">
+  <button id="prev">⬅️</button>
+  <span class="counter" id="counter"></span>
+  <button id="next">➡️</button>
+</div>
+<div class="opts">
+  <button id="slow">🐢 Медленно</button>
+  <button id="snd">🔊 Звук</button>
+</div>
+<div id="status"></div>
+<div class="card" id="card">
+  <div class="emo" id="emo"></div>
+  <div class="num" id="num"></div>
+  <div class="word" id="word"></div>
+  <div class="hint">нажмите, чтобы услышать слово</div>
+</div>
+<button id="helpBtn" title="Помощь со звуком">🔊?</button>
+<div id="helpBox">
+  <div class="win">
+    <span class="x" id="helpX">✕</span>
+    <h2 style="margin-top:0">Звук не работает?</h2>
+    <button id="testSnd">▶ Проверить звук</button>
+    <button id="diag">🔎 Диагностика</button>
+    <div id="diagOut"></div>
+    <h3>Телефон (Android)</h3>
+    <p>1) Настройки → Синтез речи → движок Google Синтез речи, язык English (United Kingdom).<br>2) Если пункта нет: Play Маркет → установите приложение «Google Синтез речи» (Speech Services by Google) → повторить шаг 1.<br>3) Перезапустите браузер полностью.</p>
+    <h3>Компьютер (Windows)</h3>
+    <p>1) Параметры → Время и язык → Язык → Добавить язык → English (United Kingdom), отметьте «Преобразование текста в речь».<br>2) Перезапустите браузер.<br>3) Запасной путь: браузер Microsoft Edge — в нём обычно есть британский голос сразу.</p>
+    <h3>Компьютер (macOS)</h3>
+    <p>Системные настройки → Универсальный доступ → Речь → системный голос → выберите английский (Hazel, Samantha или Daniel), перезапустите браузер.</p>
+    <p><label><input type="checkbox" id="ruFall"> Крайний запасной вариант: разрешить русский голос</label></p>
+    <p>Если и сеть молчит: нажмите ссылку — запись должна заиграть в новой вкладке:<br>
+    <a href="https://api.streamelements.com/kappa/v2/speech?voice=Amy&text=hello" target="_blank">британская запись Amy</a><br>
+    <a href="https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en-GB&q=hello" target="_blank">запасная озвучка Google</a></p>
+  </div>
+</div>
+<footer>© Миронов А.В., 2026</footer>
+<script>
+var SETS=[
+ [['0️⃣','0','zero'],['1️⃣','1','one'],['2️⃣','2','two'],['3️⃣','3','three'],['4️⃣','4','four'],['5️⃣','5','five'],['6️⃣','6','six'],['7️⃣','7','seven'],['8️⃣','8','eight'],['9️⃣','9','nine'],['🔟','10','ten']],
+ [['🔢','11','eleven'],['🔢','12','twelve'],['🔢','13','thirteen'],['🔢','14','fourteen'],['🔢','15','fifteen'],['🔢','16','sixteen'],['🔢','17','seventeen'],['🔢','18','eighteen'],['🔢','19','nineteen'],['🔢','20','twenty']],
+ [['🔢','30','thirty'],['🔢','40','forty'],['🔢','50','fifty'],['🔢','60','sixty'],['🔢','70','seventy'],['🔢','80','eighty'],['🔢','90','ninety'],['💯','100','one hundred']]
+];
+var tab=0,i=0,soundOn=true,slow=false;
+var GEN=0,lastKey='',lastT=0;
+var audio=new Audio();
+var statusEl=document.getElementById('status');
+function status(t){statusEl.textContent=t;}
+function stopAll(){
+  try{speechSynthesis.cancel();}catch(e){}
+  try{audio.pause();}catch(e){}
+  try{audio.currentTime=0;}catch(e){}
+}
+function say(w){
+  if(!soundOn){status('🔇 звук выключен');return;}
+  var n=Date.now();
+  if(w===lastKey&&n-lastT<700)return;
+  lastKey=w;lastT=n;
+  var g=++GEN;
+  stopAll();
+  net(w,g,0);
+}
+var NET_URLS=[
+ 'https://api.streamelements.com/kappa/v2/speech?voice=Amy&text=',
+ 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en-GB&q='
+];
+function net(w,g,idx){
+  if(g!==GEN)return;
+  if(idx>=NET_URLS.length){synth(w,g);return;}
+  status('🌐 британская запись…');
+  var done=false;
+  var to=setTimeout(function(){if(g===GEN&&!done){done=true;net(w,g,idx+1);}},5000);
+  audio.onerror=function(){if(g===GEN&&!done){done=true;clearTimeout(to);net(w,g,idx+1);}};
+  audio.onplaying=function(){if(g===GEN&&!done){done=true;clearTimeout(to);status('🌐 британская запись');}};
+  audio.src=NET_URLS[idx]+encodeURIComponent(w);
+  var p=audio.play();
+  if(p&&p.catch)p.catch(function(){if(g===GEN&&!done){done=true;clearTimeout(to);net(w,g,idx+1);}});
+}
+function pickVoice(){
+  var vs=speechSynthesis.getVoices();
+  var fem=['hazel','serena','kate','zira','susan','samantha','victoria','google uk english female','google us english'];
+  var j,k;
+  for(k=0;k<fem.length;k++)for(j=0;j<vs.length;j++)if(vs[j].name.toLowerCase().indexOf(fem[k])>=0&&/en/i.test(vs[j].lang||''))return vs[j];
+  for(j=0;j<vs.length;j++)if(/^en/i.test(vs[j].lang||'')&&/female/i.test(vs[j].name))return vs[j];
+  for(j=0;j<vs.length;j++)if(/^en/i.test(vs[j].lang||''))return vs[j];
+  return null;
+}
+function synth(w,g){
+  if(g!==GEN)return;
+  if(!window.speechSynthesis){status('🔇 синтез недоступен — нажмите 🔊?');return;}
+  var v=pickVoice();
+  if(!v){
+    if(document.getElementById('ruFall').checked){
+      var rv=speechSynthesis.getVoices().filter(function(x){return /^ru/i.test(x.lang||'');})[0];
+      if(rv){var ru=new SpeechSynthesisUtterance(w);ru.voice=rv;ru.lang=rv.lang;ru.rate=slow?0.55:0.9;ru.onstart=function(){if(g===GEN)status('🗣 русский голос (запасной)');};speechSynthesis.cancel();speechSynthesis.speak(ru);return;}
+    }
+    status('🔇 английского голоса нет — нажмите 🔊? в углу');
+    return;
+  }
+  var u2=new SpeechSynthesisUtterance(w);
+  u2.voice=v;u2.lang=v.lang;u2.rate=slow?0.55:0.9;
+  u2.onstart=function(){if(g===GEN)status('🗣 синтез: '+v.name);};
+  u2.onerror=function(){if(g===GEN)status('🔇 синтез не сработал — нажмите 🔊?');};
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u2);
+}
+function render(){
+  var it=SETS[tab][i];
+  document.getElementById('emo').textContent=it[0];
+  document.getElementById('num').textContent=it[1];
+  document.getElementById('word').textContent=it[2];
+  document.getElementById('counter').textContent=(i+1)+' / '+SETS[tab].length;
+}
+function move(d){
+  var L=SETS[tab].length;
+  i=(i+d+L)%L;
+  render();
+  say(SETS[tab][i][2]);
+}
+function setTab(t){
+  tab=t;i=0;render();
+  var bs=document.querySelectorAll('.tab');
+  for(var k=0;k<bs.length;k++)bs[k].classList.toggle('on',+bs[k].dataset.t===t);
+}
+document.getElementById('card').addEventListener('click',function(){say(SETS[tab][i][2]);});
+document.getElementById('prev').addEventListener('click',function(){move(-1);});
+document.getElementById('next').addEventListener('click',function(){move(1);});
+var tabs=document.querySelectorAll('.tab');
+for(var tk=0;tk<tabs.length;tk++)(function(b){b.addEventListener('click',function(){setTab(+b.dataset.t);});})(tabs[tk]);
+document.getElementById('slow').addEventListener('click',function(){slow=!slow;this.classList.toggle('on',slow);status(slow?'🐢 медленно':'обычная скорость');});
+document.getElementById('snd').addEventListener('click',function(){
+  soundOn=!soundOn;this.classList.toggle('on',soundOn);
+  if(!soundOn){stopAll();status('🔇 звук выключен');}else{status('🔊 звук включён');}
+});
+document.addEventListener('keydown',function(e){
+  if(e.key==='ArrowLeft')move(-1);
+  else if(e.key==='ArrowRight')move(1);
+  else if(e.key===' '){e.preventDefault();say(SETS[tab][i][2]);}
+});
+document.addEventListener('click',function u(){
+  document.removeEventListener('click',u);
+  try{speechSynthesis.getVoices();}catch(e){}
+  try{audio.src='data:audio/mp3;base64,SQ==';var p=audio.play();if(p&&p.catch)p.catch(function(){});}catch(e){}
+},{once:true});
+var helpBox=document.getElementById('helpBox');
+document.getElementById('helpBtn').addEventListener('click',function(){helpBox.style.display='block';});
+document.getElementById('helpX').addEventListener('click',function(){helpBox.style.display='none';});
+helpBox.addEventListener('click',function(e){if(e.target===helpBox)helpBox.style.display='none';});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')helpBox.style.display='none';});
+document.getElementById('testSnd').addEventListener('click',function(){helpBox.style.display='none';say('hello');});
+document.getElementById('diag').addEventListener('click',function(){
+  var out=document.getElementById('diagOut');
+  out.style.display='block';
+  var vs=window.speechSynthesis?speechSynthesis.getVoices():[];
+  var en=vs.filter(function(v){return /^en/i.test(v.lang||'');});
+  var txt='Голосов в системе: '+vs.length+'\nАнглийских: '+en.length+'\n';
+  en.slice(0,8).forEach(function(v){txt+=' • '+v.name+' ('+v.lang+')\n';});
+  txt+=en.length?'✅ Синтез доступен.':'❌ Английских голосов нет — установите язык (см. инструкции выше).';
+  txt+='\n\n🌐 Сетевые записи — нажмите, должны заиграть в новой вкладке:\n1) '+NET_URLS[0]+'hello\n2) '+NET_URLS[1]+'hello';
+  out.textContent=txt;
+});
+render();
+</script>
+</body>
+</html>
