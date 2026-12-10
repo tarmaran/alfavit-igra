@@ -1,6 +1,49 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
+ <script>
+(function () {
+  var chosen = null;
+
+  // выбор голоса: Google + en-GB -> любой британский -> любой английский
+  function pickVoice() {
+    var vs = speechSynthesis.getVoices() || [];
+    var googleEn = vs.filter(function (v) {
+      return /google/i.test(v.name) && /^en/i.test(v.lang);
+    });
+    var gb = googleEn.filter(function (v) { return /GB/i.test(v.lang); })[0]
+          || vs.filter(function (v) { return /GB/i.test(v.lang); })[0];
+    if (gb) return gb;
+    return googleEn[0]
+        || vs.filter(function (v) { return /^en/i.test(v.lang); })[0]
+        || null;
+  }
+
+  function refresh() { chosen = pickVoice(); }
+
+  refresh();
+  if ('onvoiceschanged' in speechSynthesis) {
+    speechSynthesis.onvoiceschanged = refresh;
+  }
+  setTimeout(refresh, 300);
+  setTimeout(refresh, 1500);
+
+  // перехват всех вызовов озвучки в игре
+  var origSpeak = speechSynthesis.speak.bind(speechSynthesis);
+  speechSynthesis.speak = function (u) {
+    refresh();
+    if (chosen) {
+      try { u.voice = chosen; } catch (e) {}
+      u.lang = chosen.lang;
+    } else {
+      // английского голоса нет — молчим, русский голос не подставляем
+      u.lang = 'en-GB';
+      return;
+    }
+    return origSpeak(u);
+  };
+})();
+</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>🔢 Английский счёт от Андрея Владимировича</title>
