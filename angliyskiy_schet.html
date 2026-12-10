@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>🔢 Английский счёт от Андрея Владимировича</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+    background-attachment: fixed;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 16px; color: #fff;
+  }
+  h1 { font-size: clamp(20px, 5vw, 32px); text-align:center; margin: 8px 0 16px;
+       text-shadow: 0 2px 6px rgba(0,0,0,.5); }
+  .menu { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-bottom:16px; }
+  .menu button {
+    font-size: 17px; padding: 12px 18px; border-radius: 14px; border: 2px solid rgba(255,255,255,.6);
+    background: rgba(255,255,255,.15); color:#fff; cursor:pointer; transition:.2s;
+  }
+  .menu button.active { background:#ffd54f; color:#333; border-color:#fff; font-weight:bold; }
+  .card-wrap { position:relative; width:min(92vw, 460px); flex:1; display:flex; align-items:center; justify-content:center; }
+  .card {
+    width:100%; max-width:440px; aspect-ratio:3/4; max-height:62vh;
+    background:#fff; color:#222; border-radius:24px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.45);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:10px; padding:20px; cursor:pointer; user-select:none; transition: transform .15s;
+    text-align:center;
+  }
+  .card:active { transform: scale(.97); }
+  .num { font-size: clamp(48px, 14vw, 96px); font-weight:800; color:#1a2a6c; line-height:1.1; }
+  .word { font-size: clamp(26px, 7vw, 44px); font-weight:700; color:#b21f1f; }
+  .trans { font-size: clamp(16px, 4.5vw, 26px); color:#555; }
+  .nav { display:flex; align-items:center; justify-content:center; gap:14px; margin:16px 0 8px; }
+  .arrow {
+    font-size: 30px; width:64px; height:56px; border-radius:16px; border:none; cursor:pointer;
+    background: rgba(255,255,255,.9); color:#1a2a6c; box-shadow:0 4px 10px rgba(0,0,0,.3); transition:.15s;
+  }
+  .arrow:active { transform: scale(.92); }
+  .counter { font-size: 20px; min-width:80px; text-align:center; font-weight:bold;
+             text-shadow: 0 1px 4px rgba(0,0,0,.5); }
+  .opts { display:flex; gap:14px; align-items:center; margin-bottom:14px; flex-wrap:wrap; justify-content:center; }
+  .opts label { font-size:16px; background:rgba(255,255,255,.18); padding:8px 14px; border-radius:12px; cursor:pointer; user-select:none; }
+  .hint { font-size:14px; max-width:560px; text-align:center; line-height:1.5;
+          background:rgba(0,0,0,.25); border-radius:14px; padding:10px 14px; margin-bottom:14px; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+
+<h1 id="title">🔢 Английский счёт от Андрея Владимировича</h1>
+
+<div class="menu">
+  <button id="tab0" class="active">0–10</button>
+  <button id="tab1">11–20</button>
+  <button id="tab2">Круглые числа</button>
+</div>
+
+<div class="card-wrap">
+  <div class="card" id="card">
+    <div class="num" id="num"></div>
+    <div class="word" id="word"></div>
+    <div class="trans" id="trans"></div>
+  </div>
+</div>
+
+<div class="nav">
+  <button class="arrow" id="prev">⬅️</button>
+  <div class="counter" id="counter"></div>
+  <button class="arrow" id="next">➡️</button>
+</div>
+
+<div class="opts">
+  <label><input type="checkbox" id="slow"> 🐢 Медленно</label>
+  <label><input type="checkbox" id="sound" checked> 🔊 Звук</label>
+</div>
+
+<div class="hint hidden" id="hint"></div>
+<div id="sndstatus" style="font-size:13px;min-height:18px;opacity:.85;margin-top:4px;text-align:center"></div>
+
+<script>
+const DATA = {
+  0: [
+    ["0","zero","ноль"],["1","one","один"],["2","two","два"],["3","three","три"],
+    ["4","four","четыре"],["5","five","пять"],["6","six","шесть"],["7","seven","семь"],
+    ["8","eight","восемь"],["9","nine","девять"],["10","ten","десять"]
+  ],
+  1: [
+    ["11","eleven","одиннадцать"],["12","twelve","двенадцать"],["13","thirteen","тринадцать"],
+    ["14","fourteen","четырнадцать"],["15","fifteen","пятнадцать"],["16","sixteen","шестнадцать"],
+    ["17","seventeen","семнадцать"],["18","eighteen","восемнадцать"],["19","nineteen","девятнадцать"],
+    ["20","twenty","двадцать"]
+  ],
+  2: [
+    ["30","thirty","тридцать"],["40","forty","сорок"],["50","fifty","пятьдесят"],
+    ["60","sixty","шестьдесят"],["70","seventy","семьдесят"],["80","eighty","восемьдесят"],
+    ["90","ninety","девяносто"],["100","one hundred","сто"],["1000","one thousand","тысяча"],
+    ["1 000 000","one million","миллион"],["1 000 000 000","one billion","миллиард"]
+  ]
+};
+const HINT = "Шпаргалка: 100 — one hundred, 1000 — one thousand, 1 000 000 — one million, " +
+  "1 000 000 000 — one billion. Между десятками и единицами ставится «and»: " +
+  "twenty-one (21), one hundred and five (105).";
+
+let section = 0, idx = 0;
+const $ = id => document.getElementById(id);
+
+// Озвучка: 1) сеть — британская запись, 2) синтез en-GB, 3) тишина с подсказкой
+let voices = [];
+function loadVoices(){ voices = window.speechSynthesis ? speechSynthesis.getVoices() : []; }
+if (window.speechSynthesis) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+
+function pickVoice(){
+  return voices.find(v => v.lang && v.lang.toLowerCase().replace("_","-").indexOf("en-gb") === 0)
+      || voices.find(v => /google/i.test(v.name || "") && v.lang && v.lang.toLowerCase().indexOf("en") === 0)
+      || voices.find(v => v.lang && v.lang.toLowerCase().indexOf("en") === 0)
+      || null;
+}
+function setStatus(msg){ const s = $("sndstatus"); if (s) s.textContent = msg; }
+
+function speak(text){
+  if (!window.speechSynthesis && !window.Audio) return;
+  if (!$("sound").checked) return;
+  const slow = $("slow").checked;
+  const urls = [
+    "https://api.streamelements.com/kappa/v2/speech?voice=Brian&text=" + encodeURIComponent(text),
+    "https://translate.google.com/translate_tts?ie=UTF-8&tl=en-GB&client=tw-ob&text=" + encodeURIComponent(text)
+  ];
+  let i = 0, done = false;
+  setStatus("\u{1F310} сетевая британская запись…");
+  const next = () => {
+    if (done) return;
+    if (i >= urls.length) { done = true; return synthSpeak(text, slow); }
+    const a = new Audio(urls[i++]);
+    a.playbackRate = slow ? 0.8 : 1;
+    a.onended = () => { if (!done) { done = true; setStatus("\u{1F310} британская запись из сети"); } };
+    a.onerror = next;
+    a.play().catch(next);
+  };
+  next();
+}
+
+function synthSpeak(text, slow){
+  if (!window.speechSynthesis) return noSound();
+  const v = pickVoice();
+  if (!v) return noSound();
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.voice = v; u.lang = v.lang; u.rate = slow ? 0.6 : 0.9;
+  speechSynthesis.speak(u);
+  setStatus("\u{1F5E3} синтез: " + v.name);
+}
+
+function noSound(){
+  const ru = document.getElementById("sndrulib");
+  if (ru && ru.checked && window.speechSynthesis) {
+    const rv = voices.find(v => v.lang && v.lang.toLowerCase().indexOf("ru") === 0);
+    if (rv) {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance($("word").textContent);
+      u.voice = rv; u.lang = rv.lang; u.rate = $("slow").checked ? 0.6 : 0.9;
+      speechSynthesis.speak(u);
+      setStatus("\u{1F5E3} русский голос (запасной): " + rv.name);
+      return;
+    }
+  }
+  setStatus("\u{1F507} нет ни сети, ни английского голоса — нажмите «\u{1F50A}?» в правом нижнем углу");
+}
+
+function render(autoSpeak){
+  const d = DATA[section][idx];
+  $("num").textContent = d[0];
+  $("word").textContent = d[1];
+  $("trans").textContent = d[2];
+  $("counter").textContent = (idx+1) + " / " + DATA[section].length;
+  $("hint").classList.toggle("hidden", section !== 2);
+  if (autoSpeak) speak(d[1]);
+}
+
+function go(step){
+  idx += step;
+  if (idx < 0) idx = DATA[section].length - 1;
+  if (idx >= DATA[section].length) idx = 0;
+  render(true);
+}
+
+function setSection(s){
+  section = s; idx = 0;
+  [0,1,2].forEach(i => $("tab"+i).classList.toggle("active", i === s));
+  render(true);
+}
+
+$("prev").onclick = () => go(-1);
+$("next").onclick = () => go(1);
+$("card").onclick = () => speak(DATA[section][idx][1]);
+$("tab0").onclick = () => setSection(0);
+$("tab1").onclick = () => setSection(1);
+$("tab2").onclick = () => setSection(2);
+
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowLeft") go(-1);
+  else if (e.key === "ArrowRight") go(1);
+  else if (e.key === " ") { e.preventDefault(); speak(DATA[section][idx][1]); }
+});
+
+// Свайп
+let tx = null;
+document.addEventListener("touchstart", e => { tx = e.touches[0].clientX; }, {passive:true});
+document.addEventListener("touchend", e => {
+  if (tx === null) return;
+  const dx = e.changedTouches[0].clientX - tx;
+  if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
+  tx = null;
+}, {passive:true});
+
+// Первый клик по странице разблокирует звук в мобильных браузерах
+document.addEventListener("click", function unlock(){
+  if ($("sound").checked) speak(DATA[section][idx][1]);
+  document.removeEventListener("click", unlock);
+}, {once:true});
+
+render(false);
+</script>
+<script>
+(function(){
+  var css = document.createElement("style");
+  css.textContent = "#sndhelpbtn{position:fixed;right:14px;bottom:14px;width:52px;height:52px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(0,0,0,.55);color:#fff;font-size:20px;cursor:pointer;z-index:9998;box-shadow:0 4px 14px rgba(0,0,0,.5)}#sndhelpbox{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:9999;display:none;align-items:center;justify-content:center;padding:16px}#sndhelpwin{background:#fff;color:#222;border-radius:18px;max-width:540px;max-height:82vh;overflow:auto;padding:18px 20px;font-size:14px;line-height:1.5;font-family:sans-serif}#sndhelpwin h3{margin:12px 0 6px}#sndhelpwin li{margin:4px 0}#sndhelpwin .x{float:right;font-size:22px;cursor:pointer;color:#888}#sndhelpwin button{margin:4px 8px 4px 0;padding:8px 12px;border-radius:10px;border:1px solid #bbb;cursor:pointer;background:#f2f2f2}#snddiagout{margin:8px 0;padding:8px;border-radius:10px;background:#eef;white-space:pre-wrap;display:none}#sndvoiceinfo{margin:8px 0;padding:8px;border-radius:10px;background:#eef}";
+  document.head.appendChild(css);
+  var b = document.createElement("button");
+  b.id = "sndhelpbtn"; b.textContent = "\u{1F50A}?"; b.title = "Помощь со звуком";
+  document.body.appendChild(b);
+  var m = document.createElement("div");
+  m.id = "sndhelpbox";
+  m.innerHTML = '<div id="sndhelpwin"><span class="x" id="sndhelpclose">\u2715</span>' +
+    '<h3>\u{1F50A} Помощь со звуком</h3>' +
+    '<div id="sndvoiceinfo">Нажмите «Диагностика» — я покажу, какие голоса и сеть есть на устройстве.</div>' +
+    '<button id="sndtest">Проверить звук</button><button id="snddiag">Диагностика</button>' +
+    '<div id="snddiagout"></div>' +
+    '<h3>\u{1F4F1} Телефон (Android)</h3><ol>' +
+    '<li>Настройки \u2192 «Синтез речи» (может быть в «Специальных возможностях» или «Общих настройках»). Движок должен быть «Синтез речи Google».</li>' +
+    '<li>Внутри движка: язык «По умолчанию»; «Установить голосовые данные» \u2192 English (United Kingdom) — скачать, если пакета нет.</li>' +
+    '<li>Полностью закройте браузер и откройте игру заново.</li></ol>' +
+    '<h3>\u{1F4BB} Компьютер (Windows)</h3><ol>' +
+    '<li>Параметры \u2192 Время и язык \u2192 Язык и регион \u2192 Добавить язык \u2192 English (United Kingdom) \u2192 установить (нужен компонент «Речь»).</li>' +
+    '<li>Или: Параметры \u2192 Время и язык \u2192 Речь \u2192 «Управление голосами» \u2192 добавить English (United Kingdom).</li>' +
+    '<li>Полностью закройте браузер и откройте игру заново.</li></ol>' +
+    '<h3>\u{1F34E} Компьютер (macOS)</h3><ol>' +
+    '<li>Системные настройки \u2192 Специальные возможности \u2192 Проговаривание \u2192 «Системный голос» \u2192 «Настроить» \u2192 отметить голоса English (United Kingdom) \u2192 скачать.</li>' +
+    '<li>Перезапустите браузер.</li></ol>' +
+    '<h3>Если голоса ставить нельзя</h3><p>Откройте игру в Microsoft Edge — у него есть собственные сетевые английские голоса. Проверить сеть до источников озвучки: <a href="https://api.streamelements.com/kappa/v2/speech?voice=Brian&text=one" target="_blank">запись №1</a>, <a href="https://translate.google.com/translate_tts?ie=UTF-8&tl=en-GB&client=tw-ob&text=one" target="_blank">запись №2</a> — если открываются и заигрывают, сеть до озвучки есть, и игра тоже заработает.</p>' +
+    '<p>Крайний запасной вариант, если английского голоса нет нигде:</p>' +
+    '<label><input type="checkbox" id="sndrulib"> Разрешить русское произношение английских слов (звучит плохо — только чтобы игра не молчала)</label>' +
+    '</div>';
+  document.body.appendChild(m);
+  function open(){ m.style.display = "flex"; }
+  function close(){ m.style.display = "none"; }
+  b.onclick = open;
+  document.getElementById("sndhelpclose").onclick = close;
+  m.onclick = function(e){ if (e.target === m) close(); };
+  document.addEventListener("keydown", function(e){ if (e.key === "Escape") close(); });
+  document.getElementById("sndtest").onclick = function(){ close(); if (window.speak) speak("one, two, three"); };
+  document.getElementById("snddiag").onclick = function(){
+    var out = document.getElementById("snddiagout");
+    var info = document.getElementById("sndvoiceinfo");
+    out.style.display = "block";
+    var lines = [];
+    var vs = (window.speechSynthesis ? speechSynthesis.getVoices() : []) || [];
+    lines.push("Голоса на устройстве: " + (vs.length ? vs.length : "ни одного"));
+    vs.forEach(function(v){ lines.push("  • " + v.name + " [" + v.lang + "]"); });
+    var gb = vs.filter(function(v){ return (v.lang || "").toLowerCase().indexOf("en-gb") === 0; });
+    var en = vs.filter(function(v){ return (v.lang || "").toLowerCase().indexOf("en") === 0; });
+    lines.push("");
+    lines.push("Британских голосов: " + gb.length + ". Английских всего: " + en.length + ".");
+    if (!gb.length && !en.length) lines.push("Вывод: английского голоса нет — см. инструкции выше.");
+    else if (!gb.length) lines.push("Вывод: британского голоса нет, есть другой английский — игра будет звучать с его акцентом.");
+    else lines.push("Вывод: британский голос есть — всё в порядке.");
+    out.textContent = lines.join("\n");
+    info.style.display = "none";
+    fetch("https://api.streamelements.com/kappa/v2/speech?voice=Brian&text=test", {method:"HEAD", mode:"no-cors", signal: AbortSignal.timeout ? AbortSignal.timeout(5000) : undefined})
+      .then(function(){ out.textContent += "\nСеть до британской записи: доступна."; })
+      .catch(function(){ out.textContent += "\nСеть до британской записи: НЕ доступна (или нет интернета).";
+        fetch("https://translate.google.com/translate_tts?ie=UTF-8&tl=en-GB&client=tw-ob&text=test", {method:"GET", mode:"no-cors", signal: AbortSignal.timeout ? AbortSignal.timeout(5000) : undefined})
+          .then(function(){ out.textContent += " Второй источник: доступен."; })
+          .catch(function(){ out.textContent += " Второй источник: тоже недоступен."; }); });
+  };
+})();
+</script>
+</body>
+</html>
