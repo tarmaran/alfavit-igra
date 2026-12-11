@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Части речи — игра</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: linear-gradient(135deg, #667eea, #764ba2); min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+  .screen { background: #fff; border-radius: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.3); padding: 30px; max-width: 560px; width: 100%; text-align: center; }
+  h1 { color: #5b3fa0; margin-bottom: 12px; }
+  .rules { color: #555; font-size: 16px; margin-bottom: 18px; line-height: 1.5; }
+  .btn { border: none; border-radius: 14px; padding: 14px 24px; font-size: 17px; cursor: pointer; margin: 6px; transition: transform .1s; }
+  .btn:active { transform: scale(0.96); }
+  .start { background: #4caf50; color: #fff; font-size: 19px; padding: 15px 40px; }
+  .wordbox { font-size: 40px; font-weight: bold; color: #333; padding: 26px 10px; margin: 16px 0; background: #f5f0ff; border-radius: 14px; }
+  .btn-noun { background: #4a90d9; color: #fff; }
+  .btn-adj  { background: #e67e22; color: #fff; }
+  .btn-verb { background: #27ae60; color: #fff; }
+  .feedback { min-height: 52px; font-size: 18px; margin-top: 14px; font-weight: bold; }
+  .ok { color: #27ae60; } .bad { color: #e74c3c; }
+  #progress { width: 100%; height: 12px; background: #eee; border-radius: 6px; margin: 12px 0; }
+  #progress-bar { height: 100%; width: 0%; background: #764ba2; border-radius: 6px; transition: width .3s; }
+  #score { font-size: 16px; color: #666; }
+  .restart { background: #764ba2; color: #fff; margin-top: 14px; }
+  .final { font-size: 26px; color: #5b3fa0; margin: 10px 0; }
+  .mistakes { text-align: left; background: #fff6f6; border-radius: 12px; padding: 12px; margin-top: 12px; font-size: 15px; color: #b03030; display: none; }
+  .copyright { color: rgba(255,255,255,0.75); font-size: 13px; margin-top: 18px; }
+</style>
+</head>
+<body>
+<div class="screen" id="screen"></div>
+<div class="copyright">© Миронов А.В.</div>
+<script>
+var NOUNS = ["мама","город","стол","собака","школа","солнце","друг","книга","дорога","окно"];
+var ADJ = ["красный","весёлый","быстрый","добрый","высокий","синий","мягкий","громкий","вкусный","маленький"];
+var VERBS = ["бегать","читать","прыгать","писать","рисовать","спать","играть","думать","смотреть","гулять"];
+var gameTasks = [], idx = 0, score = 0, mistakes = [], locked = false;
+
+function shuffle(a) { var b = a.slice(); for (var i = b.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = b[i]; b[i] = b[j]; b[j] = t; } return b; }
+function pick(arr, n) { return shuffle(arr).slice(0, n); }
+
+function makeTasks() {
+  var t = [];
+  pick(NOUNS, 5).forEach(function(w){ t.push({word: w, pos: "сущ"}); });
+  pick(ADJ, 5).forEach(function(w){ t.push({word: w, pos: "прил"}); });
+  pick(VERBS, 5).forEach(function(w){ t.push({word: w, pos: "глаг"}); });
+  return shuffle(t);
+}
+
+function showMenu() {
+  document.getElementById("screen").innerHTML =
+    '<h1>🏷️ Части речи</h1>' +
+    '<p class="rules">Тебе показывается слово. Определи, какая это часть речи:<br>' +
+    '<b style="color:#4a90d9">существительное</b> (кто? что?),<br>' +
+    '<b style="color:#e67e22">прилагательное</b> (какой? какая?) или<br>' +
+    '<b style="color:#27ae60">глагол</b> (что делать?).<br><br>Всего 15 слов. За каждый правильный ответ — очко!</p>' +
+    '<button class="btn start" onclick="startGame()">▶ Начать игру</button>';
+}
+
+function startGame() {
+  gameTasks = makeTasks(); idx = 0; score = 0; mistakes = [];
+  document.getElementById("screen").innerHTML =
+    '<h1>🏷️ Части речи</h1>' +
+    '<div id="progress"><div id="progress-bar"></div></div>' +
+    '<div id="score"></div>' +
+    '<div id="wordbox" class="wordbox"></div>' +
+    '<button class="btn btn-noun" onclick="answer(\'сущ\')">Существительное</button>' +
+    '<button class="btn btn-adj" onclick="answer(\'прил\')">Прилагательное</button>' +
+    '<button class="btn btn-verb" onclick="answer(\'глаг\')">Глагол</button>' +
+    '<div id="feedback" class="feedback"></div>';
+  showTask();
+}
+
+function showTask() {
+  locked = false;
+  var t = gameTasks[idx];
+  document.getElementById("wordbox").textContent = t.word;
+  document.getElementById("progress-bar").style.width = (idx / gameTasks.length * 100) + "%";
+  document.getElementById("score").textContent = "Задание " + (idx + 1) + " из " + gameTasks.length + " | Очки: " + score;
+  document.getElementById("feedback").textContent = "";
+  document.getElementById("feedback").className = "feedback";
+}
+
+function answer(pos) {
+  if (locked) return;
+  locked = true;
+  var t = gameTasks[idx];
+  var fb = document.getElementById("feedback");
+  var names = {"сущ": "существительное", "прил": "прилагательное", "глаг": "глагол"};
+  if (pos === t.pos) {
+    score++;
+    fb.textContent = "✅ Верно! " + t.word + " — " + names[t.pos];
+    fb.className = "feedback ok";
+  } else {
+    mistakes.push(t.word + " — " + names[t.pos] + " (не " + names[pos] + ")");
+    fb.textContent = "❌ Неверно. " + t.word + " — " + names[t.pos];
+    fb.className = "feedback bad";
+  }
+  idx++;
+  if (idx >= gameTasks.length) { setTimeout(finish, 900); }
+  else { setTimeout(showTask, pos === t.pos ? 600 : 1300); }
+}
+
+function finish() {
+  var fb = document.getElementById("screen");
+  var html = '<h1>Игра окончена!</h1>' +
+    '<div class="final">Ваш результат: ' + score + ' из ' + gameTasks.length + '</div>';
+  if (mistakes.length > 0) {
+    html += '<div class="mistakes" style="display:block"><b>Стоит повторить:</b><br>';
+    for (var i = 0; i < mistakes.length; i++) html += mistakes[i] + "<br>";
+    html += "</div>";
+  }
+  html += '<button class="btn restart" onclick="showMenu()">🔄 Играть ещё раз</button>';
+  fb.innerHTML = html;
+}
+showMenu();
+</script>
+</body>
+</html>
