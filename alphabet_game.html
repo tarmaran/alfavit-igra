@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Какая буква пропала? — English ABC</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Comic Sans MS', 'Segoe UI', sans-serif;
+    background: linear-gradient(160deg, #7ec8f2 0%, #b3e5fc 50%, #d4f2c4 100%);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 10px 40px;
+  }
+  h1 {
+    color: #2b4a8b;
+    font-size: clamp(22px, 4vw, 40px);
+    text-align: center;
+    margin-bottom: 6px;
+    text-shadow: 1px 1px 0 #fff;
+  }
+  .subtitle {
+    color: #3a5a9b;
+    font-size: clamp(14px, 2vw, 20px);
+    margin-bottom: 18px;
+    text-align: center;
+  }
+  .board {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+    gap: 10px;
+    max-width: 900px;
+    width: 100%;
+    margin-bottom: 20px;
+  }
+  .cell {
+    background: #fff;
+    border: 3px solid #ffb347;
+    border-radius: 14px;
+    aspect-ratio: 1 / 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(26px, 4.5vw, 46px);
+    font-weight: bold;
+    color: #2b4a8b;
+    cursor: default;
+    transition: transform .2s, background .3s, box-shadow .2s;
+    user-select: none;
+  }
+  .cell .big { font-size: 1.25em; margin-right: 6px; }
+  .cell:hover:not(.hidden):not(.empty) { transform: scale(1.07); box-shadow: 0 4px 10px rgba(0,0,0,.15); }
+  .cell.hidden {
+    background: repeating-linear-gradient(45deg, #fff3cd, #fff3cd 10px, #ffe9a8 10px, #ffe9a8 20px);
+    border-style: dashed;
+    border-color: #f0a500;
+    color: transparent;
+    cursor: pointer;
+  }
+  .cell.hidden::after { content: '?'; color: #d98c00; font-size: .8em; }
+  .cell.revealed {
+    background: #ffe6a8;
+    border-color: #e67e22;
+    animation: pop .4s;
+  }
+  .cell.wrong-shake { animation: shake .4s; }
+  @keyframes pop { 0% { transform: scale(.6); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+  @keyframes shake { 0%,100% { transform: translateX(0);} 25% { transform: translateX(-6px);} 75% { transform: translateX(6px);} }
+  .controls { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-bottom: 14px; }
+  button.big-btn {
+    font-family: inherit;
+    font-size: clamp(16px, 2.4vw, 22px);
+    font-weight: bold;
+    padding: 12px 26px;
+    border: none;
+    border-radius: 30px;
+    color: #fff;
+    cursor: pointer;
+    box-shadow: 0 4px 0 rgba(0,0,0,.2);
+    transition: transform .1s;
+  }
+  button.big-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.2); }
+  .btn-orange { background: #ff8c42; }
+  .btn-blue { background: #4a90d9; }
+  .btn-gray { background: #95a5a6; }
+  .options { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; min-height: 70px; }
+  .opt {
+    font-family: inherit;
+    font-size: clamp(20px, 3vw, 32px);
+    font-weight: bold;
+    padding: 10px 22px;
+    border: 3px solid #4a90d9;
+    border-radius: 14px;
+    background: #fff;
+    color: #2b4a8b;
+    cursor: pointer;
+    transition: transform .1s, background .2s;
+  }
+  .opt:hover { background: #eaf4ff; }
+  .opt:active { transform: scale(.95); }
+  .opt.correct { background: #7bd389; border-color: #2e9e4f; color: #145a2e; }
+  .opt.incorrect { background: #ffb3b3; border-color: #d9534f; color: #7a1f1c; animation: shake .4s; }
+  .score { color: #2b4a8b; font-size: clamp(15px, 2.2vw, 20px); font-weight: bold; margin-bottom: 10px; }
+  .message { color: #2b4a8b; font-size: clamp(15px, 2.2vw, 20px); font-weight: bold; min-height: 26px; margin-bottom: 8px; text-align: center; }
+</style>
+</head>
+<body>
+  <h1>Какая буква пропала?</h1>
+  <div class="subtitle">Английский алфавит — найди спрятавшуюся букву!</div>
+
+  <div class="score" id="score">Счёт: 0 из 0</div>
+  <div class="board" id="board"></div>
+
+  <div class="controls">
+    <button class="big-btn btn-orange" id="startBtn">🙈 Спрятать букву</button>
+    <button class="big-btn btn-blue" id="showBtn" style="display:none;">👀 Показать алфавит</button>
+    <button class="big-btn btn-gray" id="resetBtn">🔄 Начать заново</button>
+  </div>
+
+  <div class="message" id="message"></div>
+  <div class="options" id="options"></div>
+
+<script>
+  const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+  const board = document.getElementById('board');
+  const messageEl = document.getElementById('message');
+  const optionsEl = document.getElementById('options');
+  const scoreEl = document.getElementById('score');
+  const startBtn = document.getElementById('startBtn');
+  const showBtn = document.getElementById('showBtn');
+  const resetBtn = document.getElementById('resetBtn');
+
+  let hiddenIndex = -1;
+  let playing = false;
+  let correct = 0, total = 0;
+  let locked = false;
+
+  function buildBoard() {
+    board.innerHTML = '';
+    LETTERS.forEach((L, i) => {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.dataset.i = i;
+      cell.innerHTML = '<span class="big">' + L + '</span><span>' + L.toLowerCase() + '</span>';
+      board.appendChild(cell);
+    });
+  }
+
+  function updateScore() {
+    scoreEl.textContent = 'Счёт: ' + correct + ' из ' + total;
+  }
+
+  function setMessage(text) {
+    messageEl.textContent = text;
+  }
+
+  function startRound() {
+    if (playing) return;
+    playing = true;
+    locked = false;
+    messageEl.textContent = '';
+    optionsEl.innerHTML = '';
+    hiddenIndex = Math.floor(Math.random() * 26);
+    const cell = board.children[hiddenIndex];
+    cell.classList.add('hidden');
+    startBtn.style.display = 'none';
+    showBtn.style.display = '';
+
+    // 4 варианта ответа: правильный + 3 случайных
+    const pool = LETTERS.filter((_, i) => i !== hiddenIndex);
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    const opts = pool.slice(0, 3);
+    opts.splice(Math.floor(Math.random() * (opts.length + 1)), 0, LETTERS[hiddenIndex]);
+    opts.forEach(letter => {
+      const b = document.createElement('button');
+      b.className = 'opt';
+      b.textContent = letter + ' ' + letter.toLowerCase();
+      b.addEventListener('click', () => choose(b, letter));
+      optionsEl.appendChild(b);
+    });
+    setMessage('Какая буква спряталась? Выбери ответ ниже 👇');
+  }
+
+  function choose(btn, letter) {
+    if (locked) return;
+    locked = true;
+    total++;
+    const isCorrect = letter === LETTERS[hiddenIndex];
+    if (isCorrect) {
+      correct++;
+      btn.classList.add('correct');
+      reveal(false);
+      setMessage('🎉 Правильно! Это буква ' + LETTERS[hiddenIndex] + ' ' + LETTERS[hiddenIndex].toLowerCase());
+    } else {
+      btn.classList.add('incorrect');
+      const cell = board.children[hiddenIndex];
+      cell.classList.add('wrong-shake');
+      setTimeout(() => cell.classList.remove('wrong-shake'), 450);
+      setMessage('Не угадал! Попробуй ещё раз 🙂');
+      locked = false;
+      setTimeout(() => btn.classList.remove('incorrect'), 450);
+    }
+    updateScore();
+    if (isCorrect) endRoundSoon();
+  }
+
+  function reveal(countAsAnswer) {
+    const cell = board.children[hiddenIndex];
+    cell.classList.remove('hidden');
+    cell.classList.add('revealed');
+  }
+
+  function endRoundSoon() {
+    setTimeout(() => {
+      playing = false;
+      showBtn.style.display = 'none';
+      startBtn.style.display = '';
+      optionsEl.innerHTML = '';
+    }, 1400);
+  }
+
+  startBtn.addEventListener('click', startRound);
+
+  showBtn.addEventListener('click', () => {
+    if (hiddenIndex >= 0) {
+      total++;
+      reveal();
+      setMessage('Это была буква ' + LETTERS[hiddenIndex] + ' ' + LETTERS[hiddenIndex].toLowerCase());
+      updateScore();
+      endRoundSoon();
+    }
+  });
+
+  resetBtn.addEventListener('click', () => {
+    buildBoard();
+    hiddenIndex = -1;
+    playing = false;
+    locked = false;
+    correct = 0;
+    total = 0;
+    updateScore();
+    setMessage('');
+    optionsEl.innerHTML = '';
+    startBtn.style.display = '';
+    showBtn.style.display = 'none';
+  });
+
+  buildBoard();
+  setMessage('Нажми кнопку «Спрятать букву», чтобы начать!');
+</script>
+</body>
+</html>
