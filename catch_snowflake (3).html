@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Catch the Snowflake! ❄️</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;height:100%;font-family:'Comic Sans MS','Chalkboard SE','Segoe UI',Arial,sans-serif;
+  background:linear-gradient(#0b1e3f 0%,#123a6b 60%,#1b4f8a 100%);color:#fff;overflow:hidden}
+#fw{position:fixed;inset:0;z-index:1;pointer-events:none}
+#snow{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.flake{position:absolute;top:-40px;color:#fff;opacity:.7;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(115vh)}}
+.page{position:fixed;inset:0;z-index:2;display:none;flex-direction:column;align-items:center;
+  justify-content:center;gap:18px;padding:24px;text-align:center;
+  background:linear-gradient(#0b1e3f 0%,#123a6b 60%,#1b4f8a 100%)}
+.page.active{display:flex}
+h1{font-size:min(9vw,44px);margin:0;text-shadow:0 3px 8px rgba(0,0,0,.45)}
+.sub{font-size:min(4.5vw,20px);opacity:.92;max-width:600px}
+.bigbtn{font-family:inherit;font-size:26px;padding:16px 44px;border:none;border-radius:40px;
+  background:linear-gradient(#ffd54f,#ff9800);color:#4a2b00;font-weight:bold;cursor:pointer;
+  box-shadow:0 6px 0 #c66d00,0 10px 18px rgba(0,0,0,.35);transition:transform .1s}
+.bigbtn:active{transform:translateY(4px);box-shadow:0 2px 0 #c66d00}
+.hud{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;
+  align-items:center;z-index:5}
+.hudl{display:flex;gap:8px;align-items:center}
+.starcnt{font-size:22px;background:rgba(255,255,255,.15);padding:6px 14px;border-radius:20px}
+.iconbtn{font-family:inherit;font-size:24px;background:rgba(255,255,255,.15);border:none;
+  border-radius:50%;width:46px;height:46px;cursor:pointer;color:#fff}
+#tasktext{font-size:min(6vw,28px);background:rgba(0,0,0,.25);padding:12px 22px;border-radius:18px;min-height:1.4em}
+#field{position:relative;width:100%;height:min(58vh,480px)}
+.snowbtn{position:absolute;width:min(21vw,110px);height:min(21vw,110px);border:none;border-radius:50%;
+  cursor:pointer;background:radial-gradient(circle at 35% 30%,#ffffff,#bfe3ff);
+  box-shadow:0 6px 14px rgba(0,0,0,.3), inset -4px -6px 12px rgba(120,170,220,.5);
+  display:flex;align-items:center;justify-content:center;color:#0b3a6b;
+  animation:drift ease-in-out infinite alternate}
+@keyframes drift{from{transform:translate(0,0)}to{transform:translate(var(--dx),var(--dy))}}
+.shake{animation:shake .4s}
+@keyframes shake{0%,100%{transform:translate(0,0)}25%{transform:translate(-7px,0)}75%{transform:translate(7px,0)}}
+#feedback{font-size:22px;min-height:1.4em}
+#repeat{font-family:inherit;font-size:20px;padding:10px 24px;border:none;border-radius:24px;
+  background:rgba(255,255,255,.18);color:#fff;cursor:pointer}
+#final{gap:10px}
+.final-emo{font-size:min(16vw,90px)}
+#exitbtn{position:fixed;bottom:34px;left:50%;transform:translateX(-50%);z-index:10;display:none;
+  font-family:inherit;font-size:22px;padding:12px 30px;border:none;border-radius:30px;
+  background:linear-gradient(#90caf9,#42a5f5);color:#062a4a;font-weight:bold;cursor:pointer;
+  box-shadow:0 4px 10px rgba(0,0,0,.35)}
+#exitbtn.show{display:block}
+#help{position:fixed;inset:0;z-index:20;background:rgba(4,12,28,.93);display:none;
+  flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+#help.active{display:flex}
+#help h2{margin:0;font-size:26px}
+#help p{max-width:520px;font-size:17px;line-height:1.5;opacity:.9}
+.hbtn{font-family:inherit;font-size:20px;padding:12px 26px;border:none;border-radius:24px;
+  cursor:pointer;background:#42a5f5;color:#fff;font-weight:bold}
+#closehelp{background:#ffd54f;color:#4a2b00}
+footer{position:fixed;bottom:6px;left:0;right:0;text-align:center;font-size:14px;opacity:.75;z-index:3;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="fw"></canvas>
+<div id="snow"></div>
+
+<!-- Стартовая страница (активна при загрузке) -->
+<div class="page active" id="start">
+  <h1>❄️ Catch the Snowflake!</h1>
+  <p class="sub">Ловим снежинки! Голос называет букву, число или слово —
+     тапни правильную снежинку 🎧</p>
+  <p class="sub">Tap the snowflake the voice names!</p>
+  <button class="bigbtn" id="startbtn">▶️ Играть</button>
+</div>
+
+<!-- Игровая страница -->
+<div class="page" id="game">
+  <div class="hud">
+    <div class="hudl">
+      <span class="starcnt" id="stars">⭐ 0/20</span>
+      <button class="iconbtn" id="restart0" title="Начать заново">🔄</button>
+    </div>
+    <button class="iconbtn" id="helpbtn" title="Помощь">❓</button>
+  </div>
+  <div id="tasktext"></div>
+  <div id="field"></div>
+  <div id="feedback"></div>
+  <button id="repeat">🔊 Повторить</button>
+</div>
+
+<!-- Финальная страница -->
+<div class="page" id="final">
+  <div class="final-emo">🎅🎁⭐</div>
+  <h1>🎉 Поздравляем!</h1>
+  <p class="sub">Все снежинки пойманы! All snowflakes caught!</p>
+  <p class="sub" style="font-size:min(7vw,30px);font-weight:bold">Happy New Year! 🎄</p>
+</div>
+
+<button id="exitbtn">🚪 Выход</button>
+
+<!-- Помощь -->
+<div id="help">
+  <h2>❓ Помощь</h2>
+  <p>Слушай задание и тапай снежинку, которую назвал голос.
+     Прогресс сохраняется автоматически.</p>
+  <button class="hbtn" id="restart1">🔄 Начать заново</button>
+  <button class="hbtn" id="restart2">🔄 Начать заново (без подтверждения)</button>
+  <button class="hbtn" id="unlockbtn">🔓 Открыть все (для проверки)</button>
+  <button class="hbtn" id="closehelp">Закрыть</button>
+</div>
+
+<footer>© Миронов А.В., 2026</footer>
+
+<script>
+/* ================= УТИЛИТЫ ================= */
+const $ = id => document.getElementById(id);
+let options = [];
+function show(id){
+  ["start","game","final"].forEach(p=>$(p).classList.toggle("active", p===id));
+}
+
+/* ================= ЗВУК ================= */
+let AC = null;
+function ac(){
+  if (!AC){ try{ AC = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){} }
+  if (AC && AC.state === "suspended") AC.resume();
+  return AC;
+}
+function tone(freq, dur, type="sine", vol=0.25){
+  const c = ac(); if (!c) return;
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.value = freq;
+  o.connect(g); g.connect(c.destination);
+  g.gain.setValueAtTime(0.0001, c.currentTime);
+  g.gain.exponentialRampToValueAtTime(vol, c.currentTime + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + dur);
+  o.start(); o.stop(c.currentTime + dur + 0.05);
+}
+function bell(){ tone(1318,0.5); tone(1760,0.5,"sine",0.18); setTimeout(()=>tone(2093,0.6),120); }
+function buzz(){ tone(180,0.25,"sawtooth",0.12); }
+
+/* Мелодия Jingle Bells (синтез, без mp3) */
+const MELODY = [
+  [659,.4],[659,.4],[784,.8],[659,.4],[784,.4],[988,.8],
+  [587,.4],[659,.4],[698,.4],[587,.4],[880,.4],[880,.6],[831,.2],[784,.4],
+  [784,.4],[587,.4],[587,.4],[659,.4],[698,.4],[587,.4],[988,.4],[988,.6],[880,.2],[784,.8]
+];
+let melodyTimers = [];
+function stopMelody(){
+  melodyTimers.forEach(t=>clearTimeout(t));
+  melodyTimers = [];
+}
+function playMelody(){
+  stopMelody();
+  let t = 0.3;
+  MELODY.forEach(n=>{
+    const f = n[0], d = n[1];
+    melodyTimers.push(setTimeout(()=>{ tone(f, Math.min(d*0.9, 0.5), "triangle", 0.3); }, t*1000));
+    t += d;
+  });
+  return t;
+}
+
+/* ================= ОЗВУЧКА (en-GB) ================= */
+let voiceEn = null;
+function pickVoice(){
+  const vs = speechSynthesis.getVoices();
+  voiceEn = vs.find(v=>/^en(-|_)/i.test(v.lang) && /GB|UK|British/i.test(v.name)) ||
+            vs.find(v=>/^en(-|_)/i.test(v.lang)) || null;
+}
+if ("speechSynthesis" in window){
+  pickVoice();
+  speechSynthesis.onvoiceschanged = pickVoice;
+}
+function speak(text){
+  try{
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "en-GB";
+    if (voiceEn) u.voice = voiceEn;
+    u.rate = 0.9;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+/* ================= СНЕГОПАД ================= */
+(function(){
+  const snow = $("snow");
+  for (let i=0;i<40;i++){
+    const f = document.createElement("div");
+    f.className = "flake";
+    f.textContent = "❄";
+    f.style.left = Math.random()*100 + "vw";
+    f.style.fontSize = (10 + Math.random()*18) + "px";
+    f.style.animationDuration = (5 + Math.random()*10) + "s";
+    f.style.animationDelay = (-Math.random()*12) + "s";
+    snow.appendChild(f);
+  }
+})();
+
+/* ================= САЛЮТ ================= */
+const fwc = $("fw"), fwx = fwc.getContext("2d");
+let parts = [], fwRun = false;
+function resizeFw(){ fwc.width = innerWidth; fwc.height = innerHeight; }
+addEventListener("resize", resizeFw); resizeFw();
+function burst(){
+  const x = Math.random()*fwc.width, y = Math.random()*fwc.height*0.6;
+  const hue = Math.random()*360;
+  for (let i=0;i<40;i++){
+    const a = Math.random()*Math.PI*2, sp = 1 + Math.random()*3;
+    parts.push({x, y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, life:1, hue});
+  }
+}
+function fwLoop(){
+  if (!fwRun) { fwx.clearRect(0,0,fwc.width,fwc.height); return; }
+  fwx.clearRect(0,0,fwc.width,fwc.height);
+  parts.forEach(p=>{ p.x+=p.vx; p.y+=p.vy; p.vy+=0.02; p.life-=0.01; });
+  parts = parts.filter(p=>p.life>0);
+  parts.forEach(p=>{
+    fwx.fillStyle = `hsla(${p.hue},100%,65%,${p.life})`;
+    fwx.fillRect(p.x, p.y, 3, 3);
+  });
+  requestAnimationFrame(fwLoop);
+}
+function startFireworks(){
+  fwRun = true; parts = []; fwLoop();
+  const iv = setInterval(()=>{
+    if (!fwRun){ clearInterval(iv); return; }
+    burst();
+  }, 700);
+}
+
+/* ================= ЗАДАНИЯ ================= */
+const TASKS = [
+  {kind:"letter", ch:"A"},
+  {kind:"num",    n:3},
+  {kind:"word",   w:"cat",   e:"🐱"},
+  {kind:"letter", ch:"B"},
+  {kind:"num",    n:7},
+  {kind:"word",   w:"dog",   e:"🐶"},
+  {kind:"letter", ch:"C"},
+  {kind:"num",    n:1},
+  {kind:"word",   w:"apple", e:"🍎"},
+  {kind:"letter", ch:"D"},
+  {kind:"num",    n:10},
+  {kind:"word",   w:"car",   e:"🚗"},
+  {kind:"letter", ch:"E"},
+  {kind:"num",    n:5},
+  {kind:"word",   w:"star",  e:"⭐"},
+  {kind:"letter", ch:"F"},
+  {kind:"letter", ch:"G"},
+  {kind:"letter", ch:"H"},
+  {kind:"letter", ch:"I"},
+  {kind:"letter", ch:"J"}
+];
+const TOTAL = TASKS.length;
+const NUMNAMES = {1:"one",2:"two",3:"three",4:"four",5:"five",
+                  6:"six",7:"seven",8:"eight",9:"nine",10:"ten"};
+
+function taskLabel(i){
+  const t = TASKS[i];
+  if (t.kind === "letter") return `Tap the letter ${t.ch}`;
+  if (t.kind === "num")    return `Tap the number ${NUMNAMES[t.n]}`;
+  return `Tap the ${t.w}`;
+}
+function taskSpoken(i){
+  const t = TASKS[i];
+  if (t.kind === "letter") return `Catch the letter ${t.ch}`;
+  if (t.kind === "num")    return `Catch the number ${NUMNAMES[t.n]}`;
+  return `Catch the ${t.w}`;
+}
+function labelHTML(o){
+  if (o.kind === "letter") return `<b style="font-size:44px">${o.ch}</b>`;
+  if (o.kind === "num")    return `<b style="font-size:38px">${o.n}</b>`;
+  return `<span style="font-size:34px">${o.e}</span>`;
+}
+function distractors(i){
+  const t = TASKS[i];
+  const pool = TASKS.map((x,j)=>({x, j})).filter(o=>o.j!==i && o.x.kind===t.kind);
+  const opts = [];
+  while (opts.length < 5 && pool.length){
+    opts.push(pool.splice(Math.floor(Math.random()*pool.length), 1)[0].x);
+  }
+  return opts;
+}
+
+/* ================= ПРОГРЕСС ================= */
+let done = new Set();
+try{
+  JSON.parse(localStorage.getItem("catchSnowflakeDone") || "[]").forEach(x=>done.add(x));
+}catch(e){}
+function save(){
+  try{ localStorage.setItem("catchSnowflakeDone", JSON.stringify([...done])); }catch(e){}
+}
+function resetAll(){ done.clear(); save(); showStars(); }
+function showStars(){
+  const s = `⭐ ${done.size}/${TOTAL}`;
+  document.querySelectorAll(".starcnt").forEach(el=>el.textContent = s);
+}
+
+/* ================= ИГРА ================= */
+let current = null;
+function nextTask(){
+  const i = [...Array(TOTAL).keys()].find(k=>!done.has(k));
+  if (i === undefined){ finale(); return; }
+  current = i;
+  const t = TASKS[i];
+  options = [{...t, target:true}, ...distractors(i)];
+  options.sort(() => Math.random() - .5);
+  $("tasktext").innerHTML = taskLabel(i);
+  $("feedback").textContent = "";
+  const field = $("field");
+  field.innerHTML = "";
+  options.forEach(o=>{
+    const b = document.createElement("button");
+    b.className = "snowbtn";
+    b.innerHTML = `<span>${labelHTML(o)}</span>`;
+    b.style.left = (5 + Math.random()*70) + "%";
+    b.style.top  = (4 + Math.random()*72) + "%";
+    b.style.setProperty("--dx", (Math.random()*70 - 35) + "px");
+    b.style.setProperty("--dy", (Math.random()*60 - 30) + "px");
+    b.style.animationDuration = (3 + Math.random()*4) + "s";
+    b.style.animationDelay = (-Math.random()*3) + "s";
+    b.addEventListener("click", ()=>tap(o, b));
+    field.appendChild(b);
+  });
+  show("game");
+  setTimeout(()=>speak(taskSpoken(i)), 350);
+}
+function tap(o, btn){
+  if (o.target){
+    bell();
+    done.add(current); save(); showStars();
+    btn.style.background = "radial-gradient(circle at 35% 30%, #fff9c4, #ffd54f)";
+    btn.innerHTML = "<span>🎁</span>";
+    btn.style.pointerEvents = "none";
+    speak("Well done!");
+    $("feedback").textContent = "Отлично! 🎁";
+    setTimeout(nextTask, 1300);
+  } else {
+    buzz();
+    speak("Try again!");
+    $("feedback").textContent = "Попробуй ещё!";
+    btn.classList.remove("shake"); void btn.offsetWidth; btn.classList.add("shake");
+  }
+}
+
+/* ================= ФИНАЛ ================= */
+let finaleShown = false;
+function finale(){
+  if (finaleShown) return;
+  finaleShown = true;
+  $("exitbtn").classList.remove("show");
+  show("final");
+  startFireworks();
+  const dur = playMelody();
+  speak("Happy New Year! Merry Christmas!");
+  /* Кнопка выхода появляется после финальной заставки */
+  setTimeout(()=>$("exitbtn").classList.add("show"), Math.min(dur, 12) * 1000 + 1500);
+}
+
+/* Кнопка выхода: останавливаем музыку и салют, сбрасываем прогресс,
+   возвращаемся на стартовую страницу */
+$("exitbtn").addEventListener("click", ()=>{
+  fwRun = false;
+  stopMelody();
+  try{ speechSynthesis.cancel(); }catch(e){}
+  resetAll();
+  finaleShown = false;
+  $("exitbtn").classList.remove("show");
+  $("feedback").textContent = "";
+  show("start");
+});
+
+/* ================= КНОПКИ И ПОМОЩЬ ================= */
+$("startbtn").addEventListener("click", ()=>{ ac(); finaleShown = false; nextTask(); });
+$("repeat").addEventListener("click", ()=>{ if (current !== null) speak(taskSpoken(current)); });
+$("helpbtn").addEventListener("click", ()=>$("help").classList.add("active"));
+$("closehelp").addEventListener("click", ()=>$("help").classList.remove("active"));
+$("restart0").addEventListener("click", ()=>{
+  if (confirm("Начать игру заново? Прогресс будет сброшен.")){
+    resetAll(); finaleShown = false; nextTask();
+  }
+});
+$("restart1").addEventListener("click", ()=>{
+  if (confirm("Начать игру заново? Прогресс будет сброшен.")){
+    resetAll(); finaleShown = false; $("help").classList.remove("active"); nextTask();
+  }
+});
+$("restart2").addEventListener("click", ()=>{
+  resetAll(); finaleShown = false; $("help").classList.remove("active"); nextTask();
+});
+$("unlockbtn").addEventListener("click", ()=>{
+  for (let i = 0; i < TOTAL; i++) done.add(i);
+  save(); showStars(); $("help").classList.remove("active"); finale();
+});
+
+/* ================= СТАРТ ================= */
+showStars();
+if (done.size >= TOTAL){
+  finale();
+} else {
+  show("start");
+}
+</script>
+</body>
+</html>
