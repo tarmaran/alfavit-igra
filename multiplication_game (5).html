@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Таблица умножения — мини-игра</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: linear-gradient(160deg, #4a90d9 0%, #7bb8f0 100%);
+    min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center;
+    color: #1c2b4a;
+  }
+  .screen {
+    width: 100%; max-width: 520px;
+    background: #ffffff;
+    border-radius: 18px;
+    padding: 24px 20px;
+    margin: 16px auto;
+    box-shadow: 0 8px 30px rgba(0,0,0,.18);
+  }
+  .hidden { display: none !important; }
+  h1 { text-align: center; font-size: 26px; margin-bottom: 6px; }
+  .subtitle { text-align: center; color: #5a6b8c; margin-bottom: 16px; font-size: 14px; }
+
+  /* ---------- Меню ---------- */
+  .section-title { font-size: 14px; font-weight: 600; color: #5a6b8c; margin: 14px 0 8px; }
+  .tables-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .tables-grid button {
+    padding: 10px 0; font-size: 18px; font-weight: 700;
+    border: 2px solid #d5e2f2; border-radius: 12px;
+    background: #f2f7fd; color: #2b4a77; cursor: pointer;
+    transition: .15s;
+  }
+  .tables-grid button.on { background: #4a90d9; border-color: #4a90d9; color: #fff; }
+  .modes { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+  .modes button {
+    padding: 15px; font-size: 17px; font-weight: 700; border: none; border-radius: 14px;
+    color: #fff; cursor: pointer; transition: .15s;
+  }
+  .modes button:hover { filter: brightness(1.08); }
+  #btn-learn { background: #43a047; }
+  #btn-exam  { background: #e67e22; }
+  #btn-blitz { background: #8e44ad; }
+  #btn-help {
+    margin-top: 12px; width: 100%; padding: 13px; font-size: 16px; font-weight: 600;
+    border: 2px solid #4a90d9; border-radius: 14px; background: #fff; color: #2b6cb0; cursor: pointer;
+  }
+  .records { margin-top: 16px; font-size: 14px; color: #3d5478; background: #f2f7fd; border-radius: 12px; padding: 10px 14px; }
+
+  /* ---------- Игра ---------- */
+  #game-top { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  #btn-exit {
+    padding: 8px 12px; font-size: 14px; border: none; border-radius: 10px;
+    background: #eceff4; color: #5a6b8c; cursor: pointer; flex-shrink: 0;
+  }
+  #timer {
+    font-size: 20px; font-weight: 800; color: #8e44ad;
+    background: #f4e9fa; border-radius: 10px; padding: 6px 12px; flex-shrink: 0;
+  }
+  .progress-wrap { flex: 1; height: 14px; background: #e6edf6; border-radius: 7px; overflow: hidden; }
+  #progress { height: 100%; width: 0%; background: #4a90d9; border-radius: 7px; transition: width .25s; }
+  #counters { display: flex; justify-content: space-between; font-size: 14px; margin: 8px 2px 4px; }
+  #cnt-ok { color: #2e7d32; font-weight: 700; }
+  #cnt-bad { color: #c62828; font-weight: 700; }
+
+  #question {
+    text-align: center; font-size: 44px; font-weight: 800; margin: 18px 0 6px;
+    letter-spacing: 1px; min-height: 56px;
+  }
+  #hint { text-align: center; font-size: 17px; color: #8e44ad; min-height: 24px; margin-bottom: 6px; font-weight: 600; }
+  #answer {
+    display: block; margin: 0 auto 10px; width: 180px; text-align: center;
+    font-size: 30px; font-weight: 800; padding: 8px;
+    border: 3px solid #d5e2f2; border-radius: 12px; color: #1c2b4a; background: #f8fbff;
+  }
+  #answer:focus { outline: none; border-color: #4a90d9; }
+  #feedback { text-align: center; font-size: 19px; font-weight: 700; min-height: 28px; margin-bottom: 8px; }
+  #feedback.ok { color: #2e7d32; }
+  #feedback.bad { color: #c62828; }
+
+  .keypad {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    max-width: 300px; margin: 0 auto;
+  }
+  .keypad button {
+    padding: 15px 0; font-size: 22px; font-weight: 700;
+    border: none; border-radius: 12px; background: #f2f7fd; color: #2b4a77;
+    cursor: pointer; transition: .1s; user-select: none;
+  }
+  .keypad button:active { background: #d5e2f2; transform: scale(.96); }
+  .keypad .k-ok { background: #43a047; color: #fff; }
+  .keypad .k-del { background: #eceff4; color: #5a6b8c; font-size: 18px; }
+
+  /* ---------- Итоги ---------- */
+  #res-title { text-align: center; font-size: 24px; font-weight: 800; margin-bottom: 14px; }
+  .res-row { display: flex; justify-content: space-between; font-size: 16px; padding: 8px 4px; border-bottom: 1px solid #eef2f8; }
+  .res-row b { font-size: 17px; }
+  #res-errors-title { margin-top: 16px; font-weight: 700; font-size: 15px; color: #c62828; }
+  #res-errors { margin-top: 6px; font-size: 15px; line-height: 1.7; color: #3d5478; }
+  .res-buttons { display: flex; gap: 10px; margin-top: 18px; }
+  .res-buttons button {
+    flex: 1; padding: 13px; font-size: 16px; font-weight: 700; border: none; border-radius: 12px;
+    color: #fff; cursor: pointer;
+  }
+  #btn-again { background: #43a047; }
+  #btn-menu { background: #5a6b8c; }
+
+  /* ---------- Окно помощи ---------- */
+  #help-overlay {
+    position: fixed; inset: 0; background: rgba(20,30,50,.55);
+    display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px;
+  }
+  #help-box {
+    background: #fff; border-radius: 16px; max-width: 480px; width: 100%;
+    max-height: 80vh; overflow-y: auto; padding: 22px;
+  }
+  #help-box h2 { font-size: 20px; margin-bottom: 10px; }
+  #help-box h3 { font-size: 15px; margin: 12px 0 4px; color: #2b6cb0; }
+  #help-box p, #help-box li { font-size: 14px; line-height: 1.55; color: #3d5478; }
+  #help-box ul { margin: 4px 0 4px 18px; }
+  #btn-help-close {
+    margin-top: 16px; width: 100%; padding: 12px; font-size: 16px; font-weight: 700;
+    border: none; border-radius: 12px; background: #4a90d9; color: #fff; cursor: pointer;
+  }
+
+  footer {
+    padding: 12px 0 18px; font-size: 13px; color: rgba(255,255,255,.85);
+    text-align: center; width: 100%;
+  }
+
+  @media (max-width: 420px) {
+    #question { font-size: 36px; }
+    .keypad button { padding: 13px 0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ МЕНЮ ============ -->
+<div id="screen-menu" class="screen">
+  <h1>Таблица умножения</h1>
+  <div class="subtitle">Выбери столбики и режим игры</div>
+
+  <div class="section-title">Какие столбики тренируем?</div>
+  <div class="tables-grid" id="tables-grid"></div>
+
+  <div class="section-title">Режим игры</div>
+  <div class="modes">
+    <button id="btn-learn">Учить — 10 примеров с подсказками</button>
+    <button id="btn-exam">Экзамен — 20 примеров посложнее</button>
+    <button id="btn-blitz">Блиц — 60 секунд на скорость</button>
+  </div>
+
+  <button id="btn-help">Как играть?</button>
+  <div class="records" id="records"></div>
+</div>
+
+<!-- ============ ИГРА ============ -->
+<div id="screen-game" class="screen hidden">
+  <div id="game-top">
+    <button id="btn-exit">Выйти</button>
+    <div class="progress-wrap"><div id="progress"></div></div>
+    <div id="timer" class="hidden">60</div>
+  </div>
+  <div id="counters">
+    <span id="cnt-ok">Верно: 0</span>
+    <span id="cnt-bad">Ошибок: 0</span>
+  </div>
+  <div id="question">2 × 2 = ?</div>
+  <div id="hint"></div>
+  <input id="answer" inputmode="numeric" readonly placeholder="?">
+  <div id="feedback"></div>
+  <button id="btn-hint" class="hidden">Подсказка</button>
+  <div class="keypad" id="keypad">
+    <button data-d="1">1</button><button data-d="2">2</button><button data-d="3">3</button>
+    <button data-d="4">4</button><button data-d="5">5</button><button data-d="6">6</button>
+    <button data-d="7">7</button><button data-d="8">8</button><button data-d="9">9</button>
+    <button class="k-del" id="k-del">⌫</button><button data-d="0">0</button><button class="k-ok" id="k-ok">OK</button>
+  </div>
+</div>
+
+<!-- ============ ИТОГИ ============ -->
+<div id="screen-results" class="screen hidden">
+  <div id="res-title"></div>
+  <div class="res-row"><span>Верно</span><b id="res-ok"></b></div>
+  <div class="res-row"><span>Ошибок</span><b id="res-bad"></b></div>
+  <div class="res-row"><span>Точность</span><b id="res-acc"></b></div>
+  <div class="res-row"><span>Время</span><b id="res-time"></b></div>
+  <div class="res-row hidden" id="res-record-row"><span>Новый рекорд!</span><b id="res-record"></b></div>
+  <div id="res-errors-title" class="hidden">Стоит повторить:</div>
+  <div id="res-errors"></div>
+  <div class="res-buttons">
+    <button id="btn-again">Ещё раз</button>
+    <button id="btn-menu">В меню</button>
+  </div>
+</div>
+
+<!-- ============ ПОМОЩЬ ============ -->
+<div id="help-overlay" class="hidden">
+  <div id="help-box">
+    <h2>Как играть?</h2>
+    <h3>Учить</h3>
+    <p>10 примеров в спокойном темпе. Можно нажать «Подсказка» — игра покажет пример через сложение, чтобы было понятнее, откуда берётся ответ.</p>
+    <h3>Экзамен</h3>
+    <p>20 примеров без подсказок. В конце игра покажет результат и разберёт ошибки.</p>
+    <h3>Блиц 60 секунд</h3>
+    <p>У вас есть ровно одна минута! Отвечайте как можно быстрее — примеры не заканчиваются, важно набрать как можно больше верных ответов. Лучший результат сохраняется как рекорд.</p>
+    <h3>Как отвечать</h3>
+    <ul>
+      <li>набирайте цифры на экранной клавиатуре под примером;</li>
+      <li>«OK» — проверить ответ;</li>
+      <li>«⌫» — стереть последнюю цифру;</li>
+      <li>на компьютере работают клавиши: цифры, Enter (= OK), Backspace (= ⌫), Esc — выйти из игры.</li>
+    </ul>
+    <h3>Результаты</h3>
+    <p>После игры показываются верные ответы, ошибки и точность. Ошибочные примеры стоит повторить — именно они чаще всего встретятся снова.</p>
+    <button id="btn-help-close">Понятно!</button>
+  </div>
+</div>
+
+<footer>© Миронов А.В.</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  var TABLES = [2, 3, 4, 5, 6, 7, 8, 9];
+  var BLITZ_SECONDS = 60;
+
+  var state = {
+    mode: null,        // 'learn' | 'exam' | 'blitz'
+    tables: [],
+    queue: [],         // список вопросов (для learn/exam)
+    idx: 0,            // индекс текущего вопроса
+    correct: 0,
+    wrong: 0,
+    errors: [],
+    locked: false,     // блокировка ввода между ответами
+    timer: null,       // setInterval для блица
+    timeLeft: BLITZ_SECONDS,
+    startTime: 0,
+    lastMode: null     // для кнопки «Ещё раз»
+  };
+
+  // ---------- DOM ----------
+  var $ = function (id) { return document.getElementById(id); };
+  var scrMenu = $('screen-menu'), scrGame = $('screen-game'), scrRes = $('screen-results');
+  var qEl = $('question'), ansEl = $('answer'), fbEl = $('feedback'), hintEl = $('hint');
+  var btnHint = $('btn-hint'), timerEl = $('timer'), progressEl = $('progress');
+  var cntOk = $('cnt-ok'), cntBad = $('cnt-bad');
+
+  function showScreen(scr) {
+    scrMenu.classList.add('hidden');
+    scrGame.classList.add('hidden');
+    scrRes.classList.add('hidden');
+    scr.classList.remove('hidden');
+  }
+
+  // ---------- Выбор столбиков ----------
+  function buildTablesGrid() {
+    var grid = $('tables-grid');
+    grid.innerHTML = '';
+    var saved = getSavedTables();
+    TABLES.forEach(function (t) {
+      var b = document.createElement('button');
+      b.textContent = t;
+      if (saved.indexOf(t) !== -1) b.classList.add('on');
+      b.addEventListener('click', function () { b.classList.toggle('on'); });
+      grid.appendChild(b);
+    });
+  }
+
+  function getSelectedTables() {
+    var res = [];
+    var btns = $('tables-grid').children;
+    for (var i = 0; i < btns.length; i++) {
+      if (btns[i].classList.contains('on')) res.push(TABLES[i]);
+    }
+    return res;
+  }
+
+  function getSavedTables() {
+    try {
+      var raw = localStorage.getItem('mt_tables');
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return [2, 3, 4, 5, 6, 7, 8, 9];
+  }
+
+  function saveTables(list) {
+    try { localStorage.setItem('mt_tables', JSON.stringify(list)); } catch (e) {}
+  }
+
+  // ---------- Генерация вопросов ----------
+  function rnd(n) { return Math.floor(Math.random() * n); }
+  function shuffle(arr) {
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = rnd(i + 1);
+      var tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+    }
+    return arr;
+  }
+
+  function makeQuestion(tables) {
+    var a = tables[rnd(tables.length)];
+    var b = 2 + rnd(8); // 2..9
+    return { a: a, b: b };
+  }
+
+  function generateQueue(total) {
+    var qs = [];
+    var seen = {};
+    var tries = 0;
+    while (qs.length < total && tries < total * 20) {
+      tries++;
+      var q = makeQuestion(state.tables);
+      var key = q.a + 'x' + q.b;
+      if (seen[key]) continue;
+      seen[key] = true;
+      qs.push(q);
+    }
+    // если уникальных примеров не хватило — добираем повторами
+    while (qs.length < total) qs.push(makeQuestion(state.tables));
+    return shuffle(qs);
+  }
+
+  // ---------- Запуск игры ----------
+  function startGame(mode) {
+    var tables = getSelectedTables();
+    if (tables.length === 0) {
+      alert('Сначала выберите хотя бы один столбик!');
+      return;
+    }
+    saveTables(tables);
+    stopTimer();
+    state.mode = mode;
+    state.lastMode = mode;
+    state.tables = tables;
+    state.idx = 0;
+    state.correct = 0;
+    state.wrong = 0;
+    state.errors = [];
+    state.locked = false;
+    state.startTime = Date.now();
+
+    if (mode === 'blitz') {
+      state.queue = [];
+      state.timeLeft = BLITZ_SECONDS;
+      timerEl.classList.remove('hidden');
+      timerEl.textContent = String(BLITZ_SECONDS);
+      progressEl.style.width = '0%';
+      btnHint.classList.add('hidden');
+      state.timer = setInterval(onTick, 1000); // таймер запускается ОДИН раз на всю игру
+    } else {
+      var total = (mode === 'learn') ? 10 : 20;
+      state.queue = generateQueue(total);
+      timerEl.classList.add('hidden');
+      btnHint.classList.toggle('hidden', mode !== 'learn');
+    }
+
+    showScreen(scrGame);
+    updateCounters();
+    nextQuestion();
+  }
+
+  // ---------- Таймер блица ----------
+  function onTick() {
+    // если игра уже закончилась или вышли — ничего не делаем
+    if (state.mode !== 'blitz' || scrGame.classList.contains('hidden')) {
+      stopTimer();
+      return;
+    }
+    state.timeLeft--;
+    if (state.timeLeft <= 0) {
+      state.timeLeft = 0;
+      timerEl.textContent = '0';
+      stopTimer();
+      endGame(true);
+      return;
+    }
+    timerEl.textContent = String(state.timeLeft);
+  }
+
+  function stopTimer() {
+    if (state.timer !== null) {
+      clearInterval(state.timer);
+      state.timer = null;
+    }
+  }
+
+  // ---------- Смена вопроса ----------
+  function nextQuestion() {
+    if (!state.mode) return;
+    if (state.mode !== 'blitz' && state.idx >= state.queue.length) {
+      endGame(false);
+      return;
+    }
+    var q;
+    if (state.mode === 'blitz') {
+      q = makeQuestion(state.tables);
+      state.queue[0] = q;
+      state.idx = 0;
+    } else {
+      q = state.queue[state.idx];
+    }
+    qEl.textContent = q.a + ' × ' + q.b + ' = ?';
+    ansEl.value = '';
+    fbEl.textContent = '';
+    fbEl.className = '';
+    hintEl.textContent = '';
+    if (state.mode !== 'blitz') {
+      progressEl.style.width = Math.round(100 * state.idx / state.queue.length) + '%';
+    }
+    try { ansEl.focus(); } catch (e) {}
+  }
+
+  function updateCounters() {
+    cntOk.textContent = 'Верно: ' + state.correct;
+    cntBad.textContent = 'Ошибок: ' + state.wrong;
+  }
+
+  // ---------- Проверка ответа ----------
+  function submitAnswer() {
+    if (state.locked || !state.mode || scrGame.classList.contains('hidden')) return;
+    var q = state.queue[state.idx];
+    if (!q) return;
+    var val = parseInt(ansEl.value, 10);
+    if (isNaN(val)) return; // пустой ответ — не считаем
+
+    state.locked = true;
+    var right = q.a * q.b;
+    if (val === right) {
+      state.correct++;
+      fbEl.textContent = pickPraise();
+      fbEl.className = 'ok';
+      updateCounters();
+      advance(450);
+    } else {
+      state.wrong++;
+      state.errors.push({ a: q.a, b: q.b, user: val });
+      fbEl.textContent = 'Не совсем: ' + q.a + ' × ' + q.b + ' = ' + right;
+      fbEl.className = 'bad';
+      updateCounters();
+      advance(1100);
+    }
+  }
+
+  function advance(delay) {
+    state.idx++;
+    setTimeout(function () {
+      state.locked = false;
+      // защита: если пользователь уже вышел — не переключаем
+      if (state.mode === null || scrGame.classList.contains('hidden')) return;
+      nextQuestion();
+    }, delay);
+  }
+
+  function pickPraise() {
+    var p = ['Отлично!', 'Верно!', 'Молодец!', 'Супер!', 'Так держать!'];
+    return p[rnd(p.length)];
+  }
+
+  // ---------- Подсказка ----------
+  function showHint() {
+    var q = state.queue[state.idx];
+    if (!q) return;
+    var small = Math.min(q.a, q.b);
+    var big = Math.max(q.a, q.b);
+    var parts = [];
+    for (var i = 0; i < small; i++) parts.push(big);
+    hintEl.textContent = parts.join(' + ') + ' = ' + (q.a * q.b);
+  }
+
+  // ---------- Завершение игры ----------
+  function fmtTime(ms) {
+    var s = Math.round(ms / 1000);
+    var m = Math.floor(s / 60);
+    s = s % 60;
+    return (m > 0 ? m + ' мин ' : '') + s + ' сек';
+  }
+
+  function endGame(timeUp) {
+    stopTimer();
+    state.mode = null;
+    var total = state.correct + state.wrong;
+    var acc = total > 0 ? Math.round(100 * state.correct / total) : 0;
+
+    var title;
+    if (timeUp) {
+      title = 'Время вышло!';
+    } else if (state.wrong === 0) {
+      title = 'Безупречно!';
+    } else if (acc >= 80) {
+      title = 'Здорово!';
+    } else {
+      title = 'Игра окончена';
+    }
+    $('res-title').textContent = title;
+    $('res-ok').textContent = String(state.correct);
+    $('res-bad').textContent = String(state.wrong);
+    $('res-acc').textContent = acc + '%';
+    $('res-time').textContent = fmtTime(Date.now() - state.startTime);
+
+    // рекорды
+    var recRow = $('res-record-row');
+    recRow.classList.add('hidden');
+    if (state.lastMode === 'blitz' && total > 0) {
+      var best = Number(localStorage.getItem('mt_rec_blitz') || 0);
+      if (state.correct > best) {
+        try { localStorage.setItem('mt_rec_blitz', String(state.correct)); } catch (e) {}
+        recRow.classList.remove('hidden');
+        $('res-record').textContent = 'Блиц: ' + state.correct + ' верных ответов';
+      }
+    } else if (state.lastMode === 'exam' && total > 0) {
+      var bestE = Number(localStorage.getItem('mt_rec_exam') || -1);
+      if (acc > bestE) {
+        try { localStorage.setItem('mt_rec_exam', String(acc)); } catch (e) {}
+        recRow.classList.remove('hidden');
+        $('res-record').textContent = 'Экзамен: ' + acc + '%';
+      }
+    }
+
+    var errBox = $('res-errors');
+    errBox.innerHTML = '';
+    if (state.errors.length > 0) {
+      $('res-errors-title').classList.remove('hidden');
+      state.errors.forEach(function (e) {
+        var d = document.createElement('div');
+        d.textContent = e.a + ' × ' + e.b + ' = ' + (e.a * e.b) + '  (вы ответили ' + e.user + ')';
+        errBox.appendChild(d);
+      });
+    } else {
+      $('res-errors-title').classList.add('hidden');
+    }
+
+    showScreen(scrRes);
+    updateRecords();
+  }
+
+  function exitGame() {
+    stopTimer();
+    state.mode = null;
+    showScreen(scrMenu);
+  }
+
+  // ---------- Рекорды на главном экране ----------
+  function updateRecords() {
+    var parts = [];
+    var b = localStorage.getItem('mt_rec_blitz');
+    var e = localStorage.getItem('mt_rec_exam');
+    if (b) parts.push('Блиц: ' + b + ' верных ответов');
+    if (e) parts.push('Экзамен: ' + e + '%');
+    $('records').innerHTML = parts.length > 0
+      ? '<b>Рекорды:</b> ' + parts.join(' · ')
+      : '<b>Рекорды:</b> пока пусто — сыграйте и установите первый!';
+  }
+
+  // ---------- Ввод ----------
+  function appendDigit(d) {
+    if (state.locked) return;
+    var v = ansEl.value;
+    if (v.length < 3) ansEl.value = v + d;
+  }
+  function backspace() {
+    if (state.locked) return;
+    ansEl.value = ansEl.value.slice(0, -1);
+  }
+
+  // ---------- События ----------
+  $('btn-learn').addEventListener('click', function () { startGame('learn'); });
+  $('btn-exam').addEventListener('click', function () { startGame('exam'); });
+  $('btn-blitz').addEventListener('click', function () { startGame('blitz'); });
+  $('btn-exit').addEventListener('click', exitGame);
+  $('btn-again').addEventListener('click', function () {
+    showScreen(scrMenu);
+    startGame(state.lastMode || 'learn');
+  });
+  $('btn-menu').addEventListener('click', exitGame);
+  btnHint.addEventListener('click', showHint);
+
+  $('k-ok').addEventListener('click', function (e) { e.preventDefault(); submitAnswer(); });
+  $('k-del').addEventListener('click', function (e) { e.preventDefault(); backspace(); });
+  $('keypad').addEventListener('click', function (ev) {
+    var t = ev.target;
+    if (t && t.getAttribute && t.getAttribute('data-d')) {
+      appendDigit(t.getAttribute('data-d'));
+    }
+  });
+
+  document.addEventListener('keydown', function (ev) {
+    // окно помощи
+    if (!$('help-overlay').classList.contains('hidden')) {
+      if (ev.key === 'Escape') toggleHelp(false);
+      ev.preventDefault();
+      return;
+    }
+    if (scrGame.classList.contains('hidden')) return;
+    if (ev.key === 'Escape') { exitGame(); ev.preventDefault(); return; }
+    if (state.locked) { ev.preventDefault(); return; }
+    if (/^[0-9]$/.test(ev.key)) { appendDigit(ev.key); ev.preventDefault(); }
+    else if (ev.key === 'Backspace') { backspace(); ev.preventDefault(); }
+    else if (ev.key === 'Enter') { submitAnswer(); ev.preventDefault(); }
+  });
+
+  // ---------- Окно помощи ----------
+  function toggleHelp(show) {
+    $('help-overlay').classList.toggle('hidden', !show);
+  }
+  $('btn-help').addEventListener('click', function () { toggleHelp(true); });
+  $('btn-help-close').addEventListener('click', function () { toggleHelp(false); });
+  $('help-overlay').addEventListener('click', function (ev) {
+    if (ev.target === $('help-overlay')) toggleHelp(false);
+  });
+
+  // ---------- Инициализация ----------
+  buildTablesGrid();
+  updateRecords();
+  showScreen(scrMenu);
+})();
+</script>
+</body>
+</html>
