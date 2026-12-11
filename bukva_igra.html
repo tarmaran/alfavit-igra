@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Какая это буква? — Английский алфавит</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #74ebd5 0%, #ACB6E5 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+  }
+  h1 {
+    color: #2d3a5c;
+    font-size: 28px;
+    margin-bottom: 12px;
+    text-align: center;
+  }
+  .progress {
+    color: #2d3a5c;
+    font-size: 18px;
+    font-weight: 600;
+    background: rgba(255,255,255,0.6);
+    padding: 6px 18px;
+    border-radius: 20px;
+    margin-bottom: 24px;
+  }
+  .card {
+    width: min(70vw, 340px);
+    aspect-ratio: 1;
+    background: #fff;
+    border-radius: 28px;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.18);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+  .card:active { transform: scale(0.96); }
+  .card.pop { animation: pop 0.35s ease; }
+  @keyframes pop {
+    0%   { transform: scale(0.6); opacity: 0.2; }
+    60%  { transform: scale(1.08); opacity: 1; }
+    100% { transform: scale(1); }
+  }
+  .letter {
+    font-size: min(26vw, 150px);
+    font-weight: 800;
+    color: #2d3a5c;
+    text-align: center;
+    line-height: 1.15;
+  }
+  .letter small {
+    display: block;
+    font-size: 0.45em;
+    color: #7a86a8;
+  }
+  .hint {
+    margin-top: 22px;
+    color: #2d3a5c;
+    font-size: 17px;
+    opacity: 0.8;
+    text-align: center;
+  }
+  .done {
+    color: #1b7a4a;
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .btn {
+    margin-top: 26px;
+    background: #2d3a5c;
+    color: #fff;
+    border: none;
+    font-size: 18px;
+    padding: 14px 36px;
+    border-radius: 14px;
+    cursor: pointer;
+  }
+  .btn:hover { background: #3d4f7c; }
+  .btn:active { transform: scale(0.97); }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+  <h1>Какая это буква?</h1>
+  <div class="progress" id="progress">Буква 1 из 26</div>
+  <div class="card" id="card" onclick="nextLetter()">
+    <div class="letter" id="letter">A <small>a</small></div>
+  </div>
+  <div class="hint" id="hint">Назови букву вслух и нажми на карточку 👇</div>
+  <button class="btn hidden" id="restart" onclick="restart()">Начать заново</button>
+
+<script>
+  const UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+  const LOWER = "abcdefghijklmnopqrstuvwxyz".split("");
+  let order = [];
+  let i = 0;
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let j = a.length - 1; j > 0; j--) {
+      const k = Math.floor(Math.random() * (j + 1));
+      [a[j], a[k]] = [a[k], a[j]];
+    }
+    return a;
+  }
+
+  function show(idx) {
+    const card = document.getElementById("card");
+    const el = document.getElementById("letter");
+    const up = order[idx][0], low = order[idx][1];
+    el.innerHTML = up + " <small>" + low + "</small>";
+    card.classList.remove("pop");
+    void card.offsetWidth; // перезапуск анимации
+    card.classList.add("pop");
+    document.getElementById("progress").textContent =
+      "Буква " + (idx + 1) + " из 26";
+  }
+
+  function nextLetter() {
+    i++;
+    if (i < order.length) {
+      show(i);
+    } else {
+      finish();
+    }
+  }
+
+  function finish() {
+    document.getElementById("card").classList.add("hidden");
+    document.getElementById("progress").textContent = "Все 26 букв!";
+    document.getElementById("hint").innerHTML =
+      '<span class="done">Молодец! Алфавит пройден 🎉</span><br>' +
+      'Нажми кнопку, чтобы начать заново.';
+    document.getElementById("restart").classList.remove("hidden");
+  }
+
+  function restart() {
+    order = shuffle(UPPER.map((u, k) => [u, LOWER[k]]));
+    i = 0;
+    document.getElementById("card").classList.remove("hidden");
+    document.getElementById("restart").classList.add("hidden");
+    document.getElementById("hint").textContent =
+      "Назови букву вслух и нажми на карточку 👇";
+    show(0);
+  }
+
+  // Пишем буквы по порядку, чтобы показывать по одной
+  order = UPPER.map((u, k) => [u, LOWER[k]]).slice(0, 1);
+  // первый запуск — случайная первая буква не важна, начинаем с A по порядку шафла
+  order = shuffle(UPPER.map((u, k) => [u, LOWER[k]]));
+  show(0);
+</script>
+</body>
+</html>
