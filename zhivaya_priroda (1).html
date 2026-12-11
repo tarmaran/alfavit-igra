@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Живая или неживая природа — игра</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: linear-gradient(135deg, #43cea2, #185a9d); min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+  .screen { background: #fff; border-radius: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.3); padding: 30px; max-width: 560px; width: 100%; text-align: center; }
+  h1 { color: #1b7a4a; margin-bottom: 12px; }
+  .rules { color: #555; font-size: 16px; margin-bottom: 18px; line-height: 1.5; }
+  .btn { border: none; border-radius: 14px; padding: 14px 24px; font-size: 17px; cursor: pointer; margin: 6px; transition: transform .1s; }
+  .btn:active { transform: scale(0.96); }
+  .start { background: #27ae60; color: #fff; font-size: 19px; padding: 15px 40px; }
+  .wordbox { font-size: 40px; font-weight: bold; color: #333; padding: 26px 10px; margin: 16px 0; background: #eefaf2; border-radius: 14px; }
+  .btn-live { background: #27ae60; color: #fff; }
+  .btn-non  { background: #7f8c8d; color: #fff; }
+  .feedback { min-height: 52px; font-size: 18px; margin-top: 14px; font-weight: bold; }
+  .ok { color: #27ae60; } .bad { color: #e74c3c; }
+  #progress { width: 100%; height: 12px; background: #eee; border-radius: 6px; margin: 12px 0; }
+  #progress-bar { height: 100%; width: 0%; background: #27ae60; border-radius: 6px; transition: width .3s; }
+  #score { font-size: 16px; color: #666; }
+  .restart { background: #185a9d; color: #fff; margin-top: 14px; }
+  .final { font-size: 26px; color: #1b7a4a; margin: 10px 0; }
+  .mistakes { text-align: left; background: #fff6f6; border-radius: 12px; padding: 12px; margin-top: 12px; font-size: 15px; color: #b03030; display: none; }
+  .copyright { color: rgba(255,255,255,0.75); font-size: 13px; margin-top: 18px; }
+</style>
+</head>
+<body>
+<div class="screen" id="screen"></div>
+<div class="copyright">© Миронов А.В.</div>
+<script>
+var LIVING = ["берёза","кошка","бабочка","гриб","ромашка","воробей","рыба","ёжик","дуб","лиса","пчела","одуванчик"];
+var NONLIVING = ["камень","вода","солнце","облако","гора","машина","воздух","луна","песок","снег","радуга","трактор"];
+var gameTasks = [], idx = 0, score = 0, mistakes = [], locked = false;
+
+function shuffle(a) { var b = a.slice(); for (var i = b.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = b[i]; b[i] = b[j]; b[j] = t; } return b; }
+
+function makeTasks() {
+  var t = [];
+  shuffle(LIVING).slice(0, 6).forEach(function(w){ t.push({word: w, kind: "live"}); });
+  shuffle(NONLIVING).slice(0, 6).forEach(function(w){ t.push({word: w, kind: "non"}); });
+  return shuffle(t);
+}
+
+function showMenu() {
+  document.getElementById("screen").innerHTML =
+    '<h1>🌿 Живая или неживая природа?</h1>' +
+    '<p class="rules">На экране появляется объект. Реши, к какой природе он относится:<br>' +
+    '<b style="color:#27ae60">живая природа</b> — всё, что рождается, растёт, дышит, питается и умирает (растения, животные, грибы, люди);<br>' +
+    '<b style="color:#7f8c8d">неживая природа</b> — солнце, вода, камни, воздух и всё остальное, что не растёт и не дышит.<br><br>Всего 12 объектов. Удачи!</p>' +
+    '<button class="btn start" onclick="startGame()">▶ Начать игру</button>';
+}
+
+function startGame() {
+  gameTasks = makeTasks(); idx = 0; score = 0; mistakes = [];
+  document.getElementById("screen").innerHTML =
+    '<h1>🌿 Живая или неживая?</h1>' +
+    '<div id="progress"><div id="progress-bar"></div></div>' +
+    '<div id="score"></div>' +
+    '<div id="wordbox" class="wordbox"></div>' +
+    '<button class="btn btn-live" onclick="answer(\'live\')">🌳 Живая природа</button>' +
+    '<button class="btn btn-non" onclick="answer(\'non\')">🪨 Неживая природа</button>' +
+    '<div id="feedback" class="feedback"></div>';
+  showTask();
+}
+
+function showTask() {
+  locked = false;
+  var t = gameTasks[idx];
+  document.getElementById("wordbox").textContent = t.word;
+  document.getElementById("progress-bar").style.width = (idx / gameTasks.length * 100) + "%";
+  document.getElementById("score").textContent = "Задание " + (idx + 1) + " из " + gameTasks.length + " | Очки: " + score;
+  document.getElementById("feedback").textContent = "";
+  document.getElementById("feedback").className = "feedback";
+}
+
+function answer(kind) {
+  if (locked) return;
+  locked = true;
+  var t = gameTasks[idx];
+  var fb = document.getElementById("feedback");
+  var names = {"live": "живая природа", "non": "неживая природа"};
+  if (kind === t.kind) {
+    score++;
+    fb.textContent = "✅ Верно! " + t.word + " — " + names[t.kind];
+    fb.className = "feedback ok";
+  } else {
+    mistakes.push(t.word + " — " + names[t.kind]);
+    fb.textContent = "❌ Неверно. " + t.word + " — " + names[t.kind];
+    fb.className = "feedback bad";
+  }
+  idx++;
+  if (idx >= gameTasks.length) { setTimeout(finish, 900); }
+  else { setTimeout(showTask, kind === t.kind ? 600 : 1300); }
+}
+
+function finish() {
+  var html = '<h1>Игра окончена!</h1>' +
+    '<div class="final">Ваш результат: ' + score + ' из ' + gameTasks.length + '</div>';
+  if (mistakes.length > 0) {
+    html += '<div class="mistakes" style="display:block"><b>Стоит повторить:</b><br>';
+    for (var i = 0; i < mistakes.length; i++) html += mistakes[i] + "<br>";
+    html += "</div>";
+  }
+  html += '<button class="btn restart" onclick="showMenu()">🔄 Играть ещё раз</button>';
+  document.getElementById("screen").innerHTML = html;
+}
+showMenu();
+</script>
+</body>
+</html>
