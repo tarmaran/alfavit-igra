@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Новогодняя почта — New Year Post Office</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; }
+  body {
+    font-family:'Segoe UI', 'Arial Rounded MT Bold', Arial, sans-serif;
+    background:linear-gradient(180deg,#0b2a5b 0%,#144a8f 45%,#1f6ab8 100%);
+    min-height:100vh; overflow-x:hidden; color:#fff; user-select:none;
+  }
+  /* ---------- снегопад ---------- */
+  .snowflake { position:fixed; top:-5vh; z-index:1; pointer-events:none; opacity:.85; animation:fall linear infinite; }
+  @keyframes fall { to { transform:translateY(110vh) rotate(360deg); } }
+  /* ---------- шапка ---------- */
+  header { text-align:center; padding:18px 10px 6px; position:relative; z-index:5; }
+  h1 { font-size:clamp(24px,5vw,40px); text-shadow:0 3px 8px rgba(0,0,0,.45); }
+  .sub { font-size:clamp(14px,2.6vw,20px); color:#ffe9a8; margin-top:4px; text-shadow:0 2px 6px rgba(0,0,0,.4); }
+  .counter { display:inline-flex; align-items:center; gap:8px; background:rgba(255,255,255,.16);
+    border:2px solid rgba(255,255,255,.35); border-radius:30px; padding:8px 20px; margin-top:12px;
+    font-size:clamp(18px,3.5vw,26px); font-weight:bold; }
+  .help-btn { position:fixed; top:14px; right:14px; z-index:20; width:52px; height:52px; border-radius:50%;
+    border:none; background:#ffd23e; color:#5b3d00; font-size:26px; font-weight:bold; cursor:pointer;
+    box-shadow:0 4px 10px rgba(0,0,0,.35); }
+  .help-btn:active { transform:scale(.92); }
+  /* ---------- почтовый стол ---------- */
+  .desk { max-width:900px; margin:18px auto 0; padding:20px 14px 40px; position:relative; z-index:5; }
+  .desk-label { text-align:center; font-size:clamp(16px,3vw,22px); color:#dcebff; margin-bottom:14px; }
+  .letters { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:16px; justify-items:center; }
+  .envelope {
+    width:118px; height:86px; background:linear-gradient(180deg,#fffdf5,#ffe9b8);
+    border-radius:12px; position:relative; cursor:pointer; border:none;
+    box-shadow:0 6px 14px rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center;
+    transition:transform .15s; }
+  .envelope:active { transform:scale(.94); }
+  .envelope::before { content:""; position:absolute; inset:0; border-radius:12px;
+    background:linear-gradient(135deg,transparent 48%,rgba(200,40,40,.55) 48%,rgba(200,40,40,.55) 52%,transparent 52%),
+               linear-gradient(225deg,transparent 48%,rgba(200,40,40,.55) 48%,rgba(200,40,40,.55) 52%,transparent 52%); }
+  .env-num { position:relative; font-size:30px; font-weight:bold; color:#8a4a00; z-index:2; }
+  .env-num small { display:block; font-size:11px; color:#b06a10; text-align:center; }
+  .envelope.done { background:linear-gradient(180deg,#e8ffe0,#b9ecab); }
+  .envelope.done::before { opacity:.25; }
+  .stamp { position:absolute; z-index:3; right:6px; bottom:6px; width:40px; height:40px; border-radius:50%;
+    border:3px dashed #1c7c1c; display:flex; align-items:center; justify-content:center;
+    font-size:20px; color:#1c7c1c; background:rgba(255,255,255,.75); transform:rotate(-12deg); }
+  .envelope.next { animation:pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{ transform:scale(1);} 50%{ transform:scale(1.07);} }
+  .envelope.locked { filter:grayscale(.5) brightness(.9); }
+  /* ---------- модальное окно задания ---------- */
+  .modal { position:fixed; inset:0; background:rgba(5,20,50,.75); z-index:30;
+    display:none; align-items:center; justify-content:center; padding:14px; }
+  .modal.show { display:flex; }
+  .card { background:linear-gradient(180deg,#fffdf5,#ffedc4); color:#3a2400;
+    border-radius:22px; max-width:560px; width:100%; max-height:92vh; overflow-y:auto;
+    padding:22px 18px; text-align:center; box-shadow:0 12px 40px rgba(0,0,0,.5);
+    animation:pop .25s ease; }
+  @keyframes pop { from{ transform:scale(.8); opacity:0;} to{ transform:scale(1); opacity:1;} }
+  .task-head { font-size:clamp(20px,4.5vw,30px); font-weight:bold; margin-bottom:6px; }
+  .task-hint { font-size:clamp(15px,3vw,20px); color:#7a5a20; margin-bottom:16px; }
+  .replay-btn { background:#2e7d32; color:#fff; border:none; border-radius:24px;
+    padding:8px 18px; font-size:17px; cursor:pointer; margin-bottom:16px; }
+  .replay-btn:active { transform:scale(.95); }
+  .options { display:flex; flex-wrap:wrap; gap:14px; justify-content:center; }
+  .opt {
+    min-width:110px; padding:20px 18px; font-size:clamp(28px,7vw,44px); font-weight:bold;
+    border:none; border-radius:18px; cursor:pointer; color:#fff;
+    background:linear-gradient(180deg,#42a5f5,#1565c0); box-shadow:0 5px 0 #0d47a1;
+    transition:transform .1s; }
+  .opt.word { font-size:clamp(20px,4.5vw,30px); padding:16px 22px; background:linear-gradient(180deg,#66bb6a,#2e7d32); box-shadow:0 5px 0 #1b5e20; }
+  .opt:active { transform:translateY(3px); box-shadow:0 2px 0 rgba(0,0,0,.4); }
+  .opt.shake { animation:shake .4s; }
+  @keyframes shake { 0%,100%{transform:translateX(0);} 25%{transform:translateX(-8px);} 75%{transform:translateX(8px);} }
+  /* сортировка */
+  .sort-item { font-size:70px; margin:10px 0 18px; }
+  .boxes { display:flex; gap:16px; justify-content:center; flex-wrap:wrap; }
+  .box {
+    width:150px; padding:26px 10px; border:4px dashed #8a5a00; border-radius:16px;
+    background:linear-gradient(180deg,#c98b3f,#a3652a); color:#fff; cursor:pointer;
+    font-size:clamp(16px,3.4vw,22px); font-weight:bold; box-shadow:0 6px 0 #6d4316; transition:transform .1s; }
+  .box small { display:block; font-weight:normal; font-size:13px; opacity:.85; margin-top:4px; }
+  .box:active { transform:translateY(3px); box-shadow:0 2px 0 #6d4316; }
+  .box.shake { animation:shake .4s; }
+  /* письмо Деда Мороза */
+  .santa-letter { font-size:clamp(17px,3.4vw,22px); line-height:1.5; white-space:pre-line; }
+  .feedback { position:fixed; inset:0; z-index:40; display:none; align-items:center; justify-content:center; pointer-events:none; }
+  .feedback.show { display:flex; }
+  .fb-text { font-size:clamp(30px,7vw,54px); font-weight:bold; padding:16px 34px; border-radius:24px;
+    background:rgba(0,0,0,.55); animation:fbpop .9s ease forwards; }
+  @keyframes fbpop { 0%{transform:scale(.5);opacity:0;} 20%{transform:scale(1.1);opacity:1;} 80%{opacity:1;} 100%{transform:scale(1);opacity:0;} }
+  /* ---------- финал ---------- */
+  #finale { position:fixed; inset:0; z-index:50; display:none; align-items:center; justify-content:center;
+    background:radial-gradient(circle at 50% 30%,#274b8f,#071633); overflow:hidden; }
+  #finale.show { display:flex; }
+  .finale-card { text-align:center; z-index:5; padding:20px; }
+  .santa { font-size:90px; animation:bounce 1.2s ease infinite; display:inline-block; }
+  @keyframes bounce { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-14px);} }
+  .finale-title { font-size:clamp(28px,6vw,48px); font-weight:bold; color:#ffd23e; margin:10px 0; text-shadow:0 3px 10px rgba(0,0,0,.6); }
+  .finale-text { font-size:clamp(17px,3.4vw,24px); margin-bottom:22px; }
+  .firework { position:absolute; width:10px; height:10px; border-radius:50%; animation:fw 1.6s ease-out infinite; }
+  @keyframes fw { 0%{ transform:scale(0); opacity:1; box-shadow:0 0 0 0 currentColor; }
+    80%{ box-shadow:0 0 0 90px transparent; opacity:.4;} 100%{ transform:scale(1); opacity:0; box-shadow:0 0 0 120px transparent;} }
+  footer { text-align:center; padding:18px; color:#bcd6f5; font-size:14px; position:relative; z-index:5; }
+  /* ---------- справка ---------- */
+  .help-card { text-align:left; font-size:16px; line-height:1.5; }
+  .help-card h3 { text-align:center; margin-bottom:12px; font-size:22px; }
+  .help-card ul { margin:10px 0 16px 20px; }
+  .help-card li { margin-bottom:6px; }
+  .btn-row { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+  .btn { border:none; border-radius:20px; padding:10px 18px; font-size:16px; font-weight:bold; cursor:pointer; color:#fff; }
+  .btn:active { transform:scale(.95); }
+  .btn.reset { background:#c62828; }
+  .btn.debug { background:#455a64; }
+  .btn.close { background:#1565c0; }
+</style>
+</head>
+<body>
+<button class="help-btn" onclick="openHelp()" aria-label="Помощь">❓</button>
+<header>
+  <h1>🎅 Новогодняя почта</h1>
+  <div class="sub">New Year Post Office — разбирай письма Деда Мороза!</div>
+  <div class="counter"><span id="counterStars">⭐ 0 / 20</span></div>
+</header>
+
+<div class="desk">
+  <div class="desk-label">Нажимай на конверты и выполняй задания ✉️</div>
+  <div class="letters" id="lettersGrid"></div>
+</div>
+
+<footer>© Миронов А.В., 2026</footer>
+
+<!-- модалка задания -->
+<div class="modal" id="taskModal" onclick="if(event.target===this)closeTask()">
+  <div class="card" id="taskCard"></div>
+</div>
+
+<!-- финал -->
+<div id="finale">
+  <div class="finale-card">
+    <div class="santa">🎅</div>
+    <div class="finale-title">Happy New Year!</div>
+    <div class="finale-text">Вся почта разобрана! 🎁<br>Merry Christmas and Happy New Year!</div>
+    <button class="btn close" onclick="closeFinale()">🎮 Играть снова</button>
+  </div>
+</div>
+
+<div class="feedback" id="feedback"><div class="fb-text" id="fbText"></div></div>
+
+<script>
+/* ================= ЗАДАНИЯ ================= */
+const TASKS = [
+ {id:1, type:'letter',   q:'Tap the letter B',          hint:'Нажми на букву B',          options:['A','B','C'], answer:'B'},
+ {id:2, type:'number',   q:'Tap the number seven',      hint:'Нажми на число семь',       options:['6','7','9'], answer:'7'},
+ {id:3, type:'picture',  q:'Where is the cat?',         hint:'Где кошка?',                options:['🐶','🍎','🐱'], answer:'🐱', word:'cat'},
+ {id:4, type:'letter',   q:'Tap the letter S',          hint:'Нажми на букву S',          options:['M','S','K'], answer:'S'},
+ {id:5, type:'number',   q:'Tap the number twelve',     hint:'Нажми на число двенадцать', options:['12','20','2'], answer:'12'},
+ {id:6, type:'picture',  q:'Where is the snowman?',     hint:'Где снеговик?',             options:['⛄','🎄','🐧'], answer:'⛄', word:'snowman'},
+ {id:7, type:'words',    q:'Tap the word for sixteen',  hint:'Выбери слово: шестнадцать', options:['sixteen','sixty'], answer:'sixteen', word:'sixteen'},
+ {id:8, type:'letter',   q:'Tap the letter M',          hint:'Нажми на букву M',          options:['N','W','M'], answer:'M'},
+ {id:9, type:'number',   q:'Tap the number fifteen',    hint:'Нажми на число пятнадцать', options:['5','15','50'], answer:'15'},
+ {id:10,type:'picture',  q:'Where is the star?',        hint:'Где звезда?',               options:['⭐','☀️','🌙'], answer:'⭐', word:'star'},
+ {id:11,type:'sort',     q:'Put the dog in the right box', hint:'Положи собаку в нужный ящик',
+    item:'🐶', word:'dog', boxes:[{label:'Animals',ru:'Животные'},{label:'Food',ru:'Еда'}], answer:0},
+ {id:12,type:'letter',   q:'Tap the letter E',          hint:'Нажми на букву E',          options:['F','E','L'], answer:'E'},
+ {id:13,type:'number',   q:'Tap the number nineteen',   hint:'Нажми на число девятнадцать', options:['9','90','19'], answer:'19'},
+ {id:14,type:'picture',  q:'Where is Santa?',           hint:'Где Дед Мороз?',            options:['🧙','🎅','🤴'], answer:'🎅', word:'Santa'},
+ {id:15,type:'words',    q:'Tap the word for seventeen',hint:'Выбери слово: семнадцать',  options:['seventeen','seventy'], answer:'seventeen', word:'seventeen'},
+ {id:16,type:'sort',     q:'Put the apple in the right box', hint:'Положи яблоко в нужный ящик',
+    item:'🍎', word:'apple', boxes:[{label:'Toys',ru:'Игрушки'},{label:'Food',ru:'Еда'}], answer:1},
+ {id:17,type:'letter',   q:'Tap the letter W',          hint:'Нажми на букву W',          options:['V','W','M'], answer:'W'},
+ {id:18,type:'number',   q:'Tap the number eight',      hint:'Нажми на число восемь',     options:['18','8','80'], answer:'8'},
+ {id:19,type:'picture',  q:'Where is the Christmas tree?', hint:'Где новогодняя ёлка?',   options:['🌴','🌵','🎄'], answer:'🎄', word:'Christmas tree'},
+ {id:20,type:'final',    q:'Read the letter from Santa', hint:'Открой письмо от Деда Мороза'}
+];
+
+const SANTA_LETTER = 'Dear friend!\n\nThank you for helping me with the mail!\nYou are a star! ⭐\n\nHappy New Year!\nMerry Christmas!\n\n— Santa Claus 🎅';
+
+/* ================= ПРОГРЕСС ================= */
+const KEY = 'ny_post_progress_v1';
+let done = load();
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY))||[]; }catch(e){ return []; } }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(done)); }catch(e){} }
+
+/* ================= ОЗВУЧКА (en-GB) ================= */
+let voiceGB = null;
+function pickVoice(){
+  const vs = speechSynthesis.getVoices();
+  voiceGB = vs.find(v=>/en[-_]GB/i.test(v.lang) && /female/i.test(v.name))
+        || vs.find(v=>/Google UK English Female/i.test(v.name))
+        || vs.find(v=>/en[-_]GB/i.test(v.lang))
+        || vs.find(v=>/^en/i.test(v.lang)) || null;
+}
+if ('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function speak(text){
+  if (!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'en-GB'; u.rate = 0.85; u.pitch = 1.1;
+  if (voiceGB) u.voice = voiceGB;
+  speechSynthesis.speak(u);
+}
+
+/* ================= ЗВУКИ (Web Audio) ================= */
+let AC = null;
+function audio(){ if(!AC) AC = new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended') AC.resume(); return AC; }
+function bell(){ try{
+  const c = audio(), t = c.currentTime;
+  [880,1320].forEach((f,i)=>{ const o=c.createOscillator(), g=c.createGain();
+    o.frequency.value=f; o.type='sine'; g.gain.setValueAtTime(.25/(i+1),t);
+    g.gain.exponentialRampToValueAtTime(.001,t+1.2); o.connect(g); g.connect(c.destination);
+    o.start(t); o.stop(t+1.2); });
+}catch(e){} }
+function buzz(){ try{
+  const c = audio(), t = c.currentTime, o=c.createOscillator(), g=c.createGain();
+  o.type='sawtooth'; o.frequency.value=140; g.gain.setValueAtTime(.15,t);
+  g.gain.exponentialRampToValueAtTime(.001,t+.35); o.connect(g); g.connect(c.destination);
+  o.start(t); o.stop(t+.35);
+}catch(e){} }
+function jingle(){ try{
+  const c = audio(); let t = c.currentTime;
+  const notes = [[659,.4],[659,.4],[659,.8],[659,.4],[659,.4],[659,.8],
+                 [659,.4],[784,.4],[523,.4],[587,.4],[659,1.6],
+                 [698,.4],[698,.4],[698,.4],[880,.4],[784,.4],[784,.4],
+                 [659,.4],[587,.4],[523,1.6]];
+  notes.forEach(([f,d])=>{ const o=c.createOscillator(), g=c.createGain();
+    o.type='triangle'; o.frequency.value=f; g.gain.setValueAtTime(.18,t);
+    g.gain.exponentialRampToValueAtTime(.001,t+d*0.95); o.connect(g); g.connect(c.destination);
+    o.start(t); o.stop(t+d*0.95); t += d; });
+}catch(e){} }
+
+/* ================= СНЕГОПАД ================= */
+(function snow(){
+  for(let i=0;i<30;i++){
+    const s = document.createElement('div');
+    s.className='snowflake'; s.textContent='❄';
+    s.style.left = Math.random()*100+'vw';
+    s.style.fontSize = (10+Math.random()*18)+'px';
+    s.style.animationDuration = (6+Math.random()*8)+'s';
+    s.style.animationDelay = (-Math.random()*10)+'s';
+    document.body.appendChild(s);
+  }
+})();
+
+/* ================= СТОЛ ПИСЕМ ================= */
+function renderDesk(){
+  const grid = document.getElementById('lettersGrid');
+  grid.innerHTML = '';
+  const firstUndone = TASKS.find(t=>!done.includes(t.id));
+  TASKS.forEach(t=>{
+    const b = document.createElement('button');
+    b.className = 'envelope' + (done.includes(t.id)?' done':'') + (t.id===firstUndone?.id?' next':'');
+    b.innerHTML = `<span class="env-num">${t.id}<small>письмо</small></span>` +
+      (done.includes(t.id)? '<span class="stamp">✔</span>' : '');
+    b.onclick = ()=>openTask(t.id);
+    grid.appendChild(b);
+  });
+  document.getElementById('counterStars').textContent = `⭐ ${done.length} / ${TASKS.length}`;
+}
+
+/* ================= ЗАДАНИЯ ================= */
+let currentId = null;
+function openTask(id){
+  currentId = id;
+  const t = TASKS.find(x=>x.id===id);
+  const card = document.getElementById('taskCard');
+  if (t.type==='final'){
+    card.innerHTML = `<div class="task-head">📮 Special letter</div>
+      <div class="task-hint">${t.hint}</div>
+      <div class="santa-letter">💌<br>${SANTA_LETTER}</div>
+      <br><button class="btn close" onclick="completeTask()">Открыть подарок 🎁</button>`;
+  } else {
+    let inner = `<div class="task-head">${t.q}</div><div class="task-hint">${t.hint}</div>
+      <button class="replay-btn" onclick="replay()">🔊 Повторить</button>`;
+    if (t.type==='sort'){
+      inner += `<div class="sort-item">${t.item}</div><div class="boxes">` +
+        t.boxes.map((b,i)=>`<button class="box" id="box${i}" onclick="trySort(${i})">${b.label}<small>${b.ru}</small></button>`).join('') + `</div>`;
+    } else {
+      const cls = t.type==='words' ? 'opt word' : 'opt';
+      inner += `<div class="options">` + t.options.map(o=>
+        `<button class="${cls}" data-val="${o}" onclick="tryOpt(this)">${o}</button>`).join('') + `</div>`;
+    }
+    card.innerHTML = inner;
+    replay();
+  }
+  document.getElementById('taskModal').classList.add('show');
+}
+function replay(){
+  const t = TASKS.find(x=>x.id===currentId);
+  speak(t.type==='sort' ? t.word : (t.word || t.q));
+}
+function tryOpt(btn){
+  const t = TASKS.find(x=>x.id===currentId);
+  if (btn.dataset.val === String(t.answer)) completeTask();
+  else { btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake');
+         buzz(); speak('Try again!'); flash('Try again!','#ff8a80'); }
+}
+function trySort(i){
+  const t = TASKS.find(x=>x.id===currentId);
+  if (i === t.answer) completeTask();
+  else { const b=document.getElementById('box'+i);
+         b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
+         buzz(); speak('Try again!'); flash('Try again!','#ff8a80'); }
+}
+function completeTask(){
+  if (currentId!==null && !done.includes(currentId)) done.push(currentId);
+  save(); bell();
+  if (TASKS.find(x=>x.id===currentId)?.type==='final'){
+    speak('Happy New Year! Merry Christmas!');
+    closeTask(); setTimeout(showFinale, 400);
+  } else {
+    speak('Well done!');
+    flash('Well done! 🎉','#69f0ae');
+    closeTask();
+  }
+  renderDesk();
+  if (done.length>=TASKS.length) setTimeout(showFinale, 1200);
+}
+function flash(text,color){
+  const fb = document.getElementById('feedback');
+  const ft = document.getElementById('fbText');
+  ft.textContent = text; ft.style.color = color;
+  fb.classList.remove('show'); void fb.offsetWidth; fb.classList.add('show');
+  setTimeout(()=>fb.classList.remove('show'), 950);
+}
+function closeTask(){
+  document.getElementById('taskModal').classList.remove('show');
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  currentId = null;
+}
+
+/* ================= ФИНАЛ ================= */
+function showFinale(){
+  const f = document.getElementById('finale');
+  if (f.classList.contains('show')) return;
+  f.classList.add('show');
+  const colors = ['#ff5252','#ffd23e','#69f0ae','#40c4ff','#ff4081'];
+  for(let i=0;i<14;i++){
+    const p = document.createElement('div');
+    p.className='firework';
+    p.style.left = (5+Math.random()*90)+'%';
+    p.style.top  = (5+Math.random()*60)+'%';
+    p.style.color = colors[i%colors.length];
+    p.style.background = colors[i%colors.length];
+    p.style.animationDelay = (Math.random()*1.5)+'s';
+    f.appendChild(p);
+  }
+  jingle();
+  speak('Happy New Year! Merry Christmas!');
+}
+function closeFinale(){
+  const f = document.getElementById('finale');
+  f.classList.remove('show');
+  f.querySelectorAll('.firework').forEach(e=>e.remove());
+}
+
+/* ================= СПРАВКА ================= */
+function openHelp(){
+  const card = document.getElementById('taskCard');
+  card.className = 'card help-card';
+  card.innerHTML = `<h3>❓ Как играть</h3>
+    <ul>
+      <li>На столе лежат 20 писем Деда Мороза.</li>
+      <li>Нажми на конверт — внутри задание: буква, число, слово или картинка.</li>
+      <li>Слушай озвучку 🔊 и нажимай на правильный ответ.</li>
+      <li>За каждое разобранное письмо — печать и звёздочка ⭐.</li>
+      <li>Когда все письма разобраны — Дед Мороз дарит подарок! 🎅</li>
+    </ul>
+    <div class="btn-row">
+      <button class="btn close" onclick="closeHelp()">Играть</button>
+      <button class="btn debug" onclick="debugAll()">Открыть все письма (для проверки)</button>
+      <button class="btn reset" onclick="resetAll()">Начать заново</button>
+    </div>`;
+  document.getElementById('taskModal').classList.add('show');
+}
+function closeHelp(){ document.getElementById('taskModal').classList.remove('show'); renderDesk(); }
+function debugAll(){ done = TASKS.map(t=>t.id); save(); closeHelp(); showFinale(); }
+function resetAll(){
+  if (confirm('Сбросить весь прогресс и начать заново?')){
+    done = []; save(); closeFinale(); closeHelp(); renderDesk();
+  }
+}
+
+renderDesk();
+</script>
+</body>
+</html>
