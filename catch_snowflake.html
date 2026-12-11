@@ -375,17 +375,16 @@ function finale(){
   setTimeout(()=>$("exitbtn").classList.add("show"), Math.min(dur, 12) * 1000 + 1500);
 }
 
-/* Кнопка выхода после финальной заставки */
+/* Кнопка выхода после финальной заставки — начинает игру сначала */
 $("exitbtn").addEventListener("click", ()=>{
   fwRun = false;
   try{ speechSynthesis.cancel(); }catch(e){}
-  show("bye");
-  speak("Goodbye! See you soon!");
-  /* Пытаемся закрыть вкладку; если браузер не даёт — показываем подсказку */
-  setTimeout(()=>{
-    window.open("", "_self"); window.close();
-    setTimeout(()=>$("closehint").style.display = "block", 400);
-  }, 1200);
+  resetAll();
+  finaleShown = false;
+  $("exitbtn").classList.remove("show");
+  $("feedback").textContent = "";
+  show("game");
+  nextTask();
 });
 
 /* ================= КНОПКИ И ПОМОЩЬ ================= */
