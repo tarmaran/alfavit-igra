@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Кто где живёт</title>
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:'Segoe UI',Arial,sans-serif; background:linear-gradient(160deg,#2948ff,#00c6a7); min-height:100vh; display:flex; flex-direction:column; align-items:center; }
+  .screen { display:none; width:100%; max-width:560px; padding:20px; flex-direction:column; align-items:center; }
+  .screen.active { display:flex; }
+  h1 { color:#fff; margin:24px 0 8px; text-align:center; font-size:30px; text-shadow:0 2px 6px rgba(0,0,0,.3); }
+  .subtitle { color:rgba(255,255,255,.92); margin-bottom:24px; text-align:center; font-size:17px; }
+  .panel { background:#fff; border-radius:20px; padding:28px 24px; width:100%; box-shadow:0 10px 40px rgba(0,0,0,.25); text-align:center; }
+  .btn { display:block; width:100%; max-width:380px; margin:8px auto; padding:14px; font-size:18px; font-weight:bold; color:#fff; background:#1f8fe0; border:none; border-radius:14px; cursor:pointer; transition:transform .1s, background .2s; }
+  .btn:hover { background:#1a7cc7; transform:translateY(-2px); }
+  .btn:active { transform:translateY(1px); }
+  .btn.green { background:#2fb344; }
+  .btn.green:hover { background:#27983a; }
+  .question { font-size:22px; color:#333; font-weight:bold; margin:10px 0 6px; }
+  .animal { font-size:42px; font-weight:bold; color:#1a5fb4; margin-bottom:14px; }
+  .progress-wrap { width:100%; max-width:380px; height:12px; background:rgba(255,255,255,.3); border-radius:8px; margin-bottom:16px; }
+  .progress-bar { height:100%; background:#ffe08a; border-radius:8px; width:0; transition:width .3s; }
+  .hud { display:flex; gap:18px; color:#fff; font-size:17px; margin-bottom:12px; }
+  .feedback { min-height:52px; font-size:19px; font-weight:bold; margin-top:14px; }
+  .feedback.ok { color:#2fb344; } .feedback.err { color:#e04848; }
+  .result-big { font-size:54px; margin-bottom:8px; }
+  .score-line { font-size:22px; color:#333; margin:6px 0; }
+  .mistakes { text-align:left; margin-top:14px; font-size:16px; color:#b3392f; line-height:1.7; }
+  .mistakes h3 { color:#333; margin-bottom:6px; }
+  footer { margin-top:auto; padding:16px; color:rgba(255,255,255,.85); font-size:14px; width:100%; text-align:center; }
+</style>
+</head>
+<body>
+  <div id="scr-start" class="screen active">
+    <h1>🌍 Кто где живёт?</h1>
+    <p class="subtitle">Помоги животным найти свой дом</p>
+    <div class="panel">
+      <p style="color:#555;margin-bottom:16px;line-height:1.6">
+        Тебе покажут животное, а ты выбери,<br>где оно живёт.<br><br>
+        Всего <b>12 животных</b>. Ошибки разберём в конце!</p>
+      <button class="btn green" id="start-btn">Начать игру</button>
+    </div>
+  </div>
+
+  <div id="scr-game" class="screen">
+    <h1>Кто где живёт?</h1>
+    <div class="progress-wrap"><div class="progress-bar" id="progress"></div></div>
+    <div class="hud"><span>Животное <b id="qnum">1</b>/12</span><span>Верно: <b id="score">0</b></span></div>
+    <div class="panel">
+      <div class="question">Где живёт:</div>
+      <div class="animal" id="animal"></div>
+      <div id="options"></div>
+      <div class="feedback" id="feedback"></div>
+    </div>
+  </div>
+
+  <div id="scr-end" class="screen">
+    <h1>Результат</h1>
+    <div class="panel">
+      <div class="result-big" id="res-emoji">🎉</div>
+      <div class="score-line" id="res-line"></div>
+      <div class="mistakes" id="res-mistakes" style="display:none"></div>
+      <button class="btn green" id="again-btn">Играть снова</button>
+    </div>
+  </div>
+
+  <footer>© Миронов А.В.</footer>
+
+<script>
+(function () {
+  var pairs = [
+    { a: 'белый медведь', h: 'Арктика' },
+    { a: 'верблюд', h: 'пустыня' },
+    { a: 'белка', h: 'лес' },
+    { a: 'дельфин', h: 'океан' },
+    { a: 'крот', h: 'под землёй' },
+    { a: 'пингвин', h: 'Антарктида' },
+    { a: 'кузнечик', h: 'луг' },
+    { a: 'крокодил', h: 'болото' },
+    { a: 'полярная сова', h: 'тундра' },
+    { a: 'рак', h: 'река' },
+    { a: 'обезьяна', h: 'джунгли' },
+    { a: 'хомяк', h: 'поле' }
+  ];
+  var total = 12, current = 0, score = 0, mistakes = [], locked = false, queue = [];
+
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function buildOptions(p) {
+    var wrong = shuffle(pairs.filter(function (x) { return x.h !== p.h; }))
+      .slice(0, 3).map(function (x) { return x.h; });
+    return shuffle([p.h].concat(wrong));
+  }
+
+  function setFeedback(text, cls) {
+    var fb = document.getElementById('feedback');
+    fb.textContent = text;
+    fb.className = 'feedback' + (cls ? ' ' + cls : '');
+  }
+
+  function showQuestion() {
+    locked = false;
+    setFeedback('', '');
+    document.getElementById('qnum').textContent = current + 1;
+    document.getElementById('progress').style.width = (current / total * 100) + '%';
+    var p = queue[current];
+    document.getElementById('animal').textContent = p.a;
+    var box = document.getElementById('options');
+    box.innerHTML = '';
+    buildOptions(p).forEach(function (o) {
+      var b = document.createElement('button');
+      b.className = 'btn';
+      b.textContent = o;
+      b.addEventListener('click', function () { doAnswer(o); });
+      box.appendChild(b);
+    });
+  }
+
+  function doAnswer(h) {
+    if (locked) return;
+    locked = true;
+    if (h === queue[current].h) {
+      score++;
+      setFeedback('Верно! ' + queue[current].a + ' живёт: ' + h + '.', 'ok');
+      document.getElementById('score').textContent = score;
+      setTimeout(next, 500);
+    } else {
+      mistakes.push(queue[current].a + ' — ' + queue[current].h + ' (ты выбрал: ' + h + ')');
+      setFeedback('Ошибка! Правильно: ' + queue[current].h + '.', 'err');
+      setTimeout(next, 1000);
+    }
+  }
+
+  function next() {
+    current++;
+    if (current >= total) { endGame(); return; }
+    showQuestion();
+  }
+
+  function endGame() {
+    document.getElementById('progress').style.width = '100%';
+    var pct = score / total;
+    document.getElementById('res-emoji').textContent =
+      pct === 1 ? '🏆' : pct >= 0.8 ? '🎉' : pct >= 0.6 ? '👍' : '💪';
+    document.getElementById('res-line').textContent =
+      'Верно: ' + score + ' из ' + total + ' (' + Math.round(pct * 100) + '%)';
+    var m = document.getElementById('res-mistakes');
+    if (mistakes.length) {
+      m.style.display = 'block';
+      m.innerHTML = '<h3>Стоит повторить:</h3>' + mistakes.map(function (x) { return '• ' + x; }).join('<br>');
+    }
+    showScreen('scr-end');
+  }
+
+  function showScreen(id) {
+    var s = document.querySelectorAll('.screen');
+    for (var i = 0; i < s.length; i++) s[i].classList.remove('active');
+    document.getElementById(id).classList.add('active');
+  }
+
+  document.getElementById('start-btn').addEventListener('click', function () {
+    current = 0; score = 0; mistakes = [];
+    queue = shuffle(pairs);
+    document.getElementById('score').textContent = '0';
+    showScreen('scr-game');
+    showQuestion();
+  });
+  document.getElementById('again-btn').addEventListener('click', function () { location.reload(); });
+})();
+</script>
+</body>
+</html>
