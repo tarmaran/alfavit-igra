@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сравнение чисел</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: linear-gradient(160deg,#667eea,#764ba2); min-height:100vh; display:flex; flex-direction:column; align-items:center; }
+  .screen { display:none; width:100%; max-width:560px; padding:20px; flex-direction:column; align-items:center; }
+  .screen.active { display:flex; }
+  h1 { color:#fff; margin:24px 0 8px; text-align:center; font-size:30px; text-shadow:0 2px 6px rgba(0,0,0,.3); }
+  .subtitle { color:rgba(255,255,255,.9); margin-bottom:24px; text-align:center; font-size:17px; }
+  .panel { background:#fff; border-radius:20px; padding:28px 24px; width:100%; box-shadow:0 10px 40px rgba(0,0,0,.25); text-align:center; }
+  .btn { display:block; width:100%; max-width:360px; margin:10px auto; padding:16px; font-size:20px; font-weight:bold; color:#fff; background:#5b6ee1; border:none; border-radius:14px; cursor:pointer; transition:transform .1s, background .2s; }
+  .btn:hover { background:#4a5bd1; transform:translateY(-2px); }
+  .btn:active { transform:translateY(1px); }
+  .btn.green { background:#2fb344; } .btn.green:hover { background:#27983a; }
+  .signs { display:flex; gap:14px; justify-content:center; margin-top:22px; }
+  .signs .btn { width:84px; margin:0; font-size:30px; padding:16px 0; }
+  .expr { font-size:42px; font-weight:bold; color:#333; margin:18px 0; letter-spacing:2px; }
+  .expr .q { color:#e04848; }
+  .progress-wrap { width:100%; max-width:360px; height:12px; background:rgba(255,255,255,.3); border-radius:8px; margin-bottom:16px; }
+  .progress-bar { height:100%; background:#ffd54f; border-radius:8px; width:0; transition:width .3s; }
+  .hud { display:flex; gap:18px; color:#fff; font-size:17px; margin-bottom:12px; }
+  .feedback { min-height:52px; font-size:20px; font-weight:bold; margin-top:16px; }
+  .feedback.ok { color:#2fb344; } .feedback.err { color:#e04848; }
+  .result-big { font-size:54px; margin-bottom:8px; }
+  .score-line { font-size:22px; color:#333; margin:6px 0; }
+  .mistakes { text-align:left; margin-top:14px; font-size:16px; color:#b3392f; line-height:1.7; }
+  .mistakes h3 { color:#333; margin-bottom:6px; }
+  footer { margin-top:auto; padding:16px; color:rgba(255,255,255,.75); font-size:14px; width:100%; text-align:center; }
+</style>
+</head>
+<body>
+  <div id="scr-start" class="screen active">
+    <h1>⚖️ Сравнение чисел</h1>
+    <p class="subtitle">Сравни два выражения и выбери знак</p>
+    <div class="panel">
+      <p style="color:#555;margin-bottom:16px;line-height:1.6">Тебе покажут два примера. Выбери знак <b>&lt;</b>, <b>=</b> или <b>&gt;</b>,<br>чтобы сравнить их значения.<br><br>Всего <b>20 заданий</b>. Ошибки разберём в конце!</p>
+      <button class="btn green" id="start-btn">Начать игру</button>
+    </div>
+  </div>
+
+  <div id="scr-game" class="screen">
+    <h1>Сравнение чисел</h1>
+    <div class="progress-wrap"><div class="progress-bar" id="progress"></div></div>
+    <div class="hud"><span>Задание <b id="qnum">1</b>/20</span><span>Верно: <b id="score">0</b></span></div>
+    <div class="panel">
+      <div class="expr" id="expr"></div>
+      <div class="signs">
+        <button class="btn" id="btn-lt">&lt;</button>
+        <button class="btn" id="btn-eq">=</button>
+        <button class="btn" id="btn-gt">&gt;</button>
+      </div>
+      <div class="feedback" id="feedback"></div>
+    </div>
+  </div>
+
+  <div id="scr-end" class="screen">
+    <h1>Результат</h1>
+    <div class="panel">
+      <div class="result-big" id="res-emoji">🎉</div>
+      <div class="score-line" id="res-line"></div>
+      <div class="mistakes" id="res-mistakes" style="display:none"></div>
+      <button class="btn green" id="again-btn">Играть снова</button>
+    </div>
+  </div>
+
+  <footer>© Миронов А.В.</footer>
+
+<script>
+(function () {
+  var total = 20, current = 0, score = 0, mistakes = [], locked = false;
+  var correctSign = '', pairVals = [0, 0];
+
+  function rnd(a, b) { return Math.floor(Math.random() * (b - a + 1)) + a; }
+
+  function genExpr() {
+    var t = rnd(0, 2);
+    if (t === 0) { var a = rnd(7, 60), b = rnd(3, 40); return { text: a + ' + ' + b, val: a + b }; }
+    if (t === 1) { var a2 = rnd(15, 99), b2 = rnd(4, a2 - 5); return { text: a2 + ' − ' + b2, val: a2 - b2 }; }
+    var m = rnd(2, 9), n = rnd(2, 9);
+    return { text: m + ' × ' + n, val: m * n };
+  }
+
+  function setFeedback(text, cls) {
+    var fb = document.getElementById('feedback');
+    fb.textContent = text;
+    fb.className = 'feedback' + (cls ? ' ' + cls : '');
+  }
+
+  function showQuestion() {
+    locked = false;
+    setFeedback('', '');
+    document.getElementById('qnum').textContent = current + 1;
+    document.getElementById('progress').style.width = (current / total * 100) + '%';
+    var e1 = genExpr(), e2 = genExpr();
+    if (e1.val === e2.val && Math.random() < 0.6) e2 = genExpr();
+    if (e1.val === e2.val) correctSign = '=';
+    else correctSign = (e1.val < e2.val) ? '<' : '>';
+    pairVals = [e1.val, e2.val];
+    document.getElementById('expr').innerHTML = e1.text + ' <span class="q">?</span> ' + e2.text;
+  }
+
+  function doAnswer(sign) {
+    if (locked) return;
+    locked = true;
+    if (sign === correctSign) {
+      score++;
+      setFeedback('Верно! ' + pairVals[0] + ' ' + sign + ' ' + pairVals[1], 'ok');
+      document.getElementById('score').textContent = score;
+      setTimeout(next, 450);
+    } else {
+      var s = (pairVals[0] < pairVals[1]) ? '<' : (pairVals[0] === pairVals[1] ? '=' : '>');
+      mistakes.push(pairVals[0] + ' ? ' + pairVals[1] + '  → верный знак: ' + s);
+      setFeedback('Ошибка! Правильно: ' + s, 'err');
+      setTimeout(next, 900);
+    }
+  }
+
+  function next() {
+    current++;
+    if (current >= total) { endGame(); return; }
+    showQuestion();
+  }
+
+  function endGame() {
+    document.getElementById('progress').style.width = '100%';
+    var pct = score / total;
+    document.getElementById('res-emoji').textContent =
+      pct === 1 ? '🏆' : pct >= 0.8 ? '🎉' : pct >= 0.6 ? '👍' : '💪';
+    document.getElementById('res-line').textContent =
+      'Верно: ' + score + ' из ' + total + ' (' + Math.round(pct * 100) + '%)';
+    var m = document.getElementById('res-mistakes');
+    if (mistakes.length) {
+      m.style.display = 'block';
+      m.innerHTML = '<h3>Стоит повторить:</h3>' + mistakes.map(function (x) { return '• ' + x; }).join('<br>');
+    }
+    showScreen('scr-end');
+  }
+
+  function showScreen(id) {
+    var s = document.querySelectorAll('.screen');
+    for (var i = 0; i < s.length; i++) s[i].classList.remove('active');
+    document.getElementById(id).classList.add('active');
+  }
+
+  function startGame() {
+    current = 0; score = 0; mistakes = [];
+    document.getElementById('score').textContent = '0';
+    showScreen('scr-game');
+    showQuestion();
+  }
+
+  document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('again-btn').addEventListener('click', function () { location.reload(); });
+  document.getElementById('btn-lt').addEventListener('click', function () { doAnswer('<'); });
+  document.getElementById('btn-eq').addEventListener('click', function () { doAnswer('='); });
+  document.getElementById('btn-gt').addEventListener('click', function () { doAnswer('>'); });
+  document.addEventListener('keydown', function (ev) {
+    if (!document.getElementById('scr-game').classList.contains('active')) return;
+    if (ev.key === '<' || ev.key === ',') doAnswer('<');
+    else if (ev.key === '=' || ev.key === '+') doAnswer('=');
+    else if (ev.key === '>' || ev.key === '.') doAnswer('>');
+  });
+})();
+</script>
+</body>
+</html>
