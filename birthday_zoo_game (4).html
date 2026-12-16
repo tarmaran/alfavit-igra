@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Birthday Zoo — Спасаем зоопарк!</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Arial,sans-serif;background:#fdf6e3;color:#333;min-height:100vh}
+#errbar{display:none;background:#c0392b;color:#fff;padding:8px 12px;font-size:14px;position:fixed;top:0;left:0;right:0;z-index:999}
+header{background:#2c3e50;color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;position:sticky;top:0;z-index:50}
+header .htitle{font-weight:bold;font-size:18px;flex:1;min-width:120px}
+.hbtn{background:#27ae60;border:none;color:#fff;padding:8px 14px;border-radius:8px;font-size:15px;cursor:pointer}
+.hbtn:active{transform:scale(.95)}
+.hbtn.gray{background:#7f8c8d}
+.hbtn.blue{background:#2980b9}
+.page{display:none;padding:20px;max-width:900px;margin:0 auto;padding-bottom:80px}
+.page.active{display:block}
+h1{color:#8e44ad;text-align:center;margin-bottom:14px;font-size:28px}
+h2{color:#16a085;margin-bottom:10px;font-size:22px}
+.spell{background:linear-gradient(135deg,#f6e58d,#ffbe76);border:3px dashed #e17055;border-radius:16px;padding:24px;text-align:center}
+.spell .big{font-size:30px;font-weight:bold;color:#d35400;margin:12px 0}
+.btn{display:inline-block;background:#8e44ad;color:#fff;border:none;padding:14px 26px;border-radius:12px;font-size:19px;cursor:pointer;margin:8px 6px}
+.btn:active{transform:scale(.95)}
+.btn.done{background:#27ae60}
+.btn.orange{background:#e67e22}
+.answerbtn{display:inline-block;background:#3498db;color:#fff;border:none;padding:14px 22px;border-radius:12px;font-size:20px;cursor:pointer;margin:6px}
+.answerbtn.wrong{background:#e74c3c;animation:shake .4s}
+.answerbtn.right{background:#27ae60}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.msg{min-height:28px;font-size:20px;font-weight:bold;margin:10px 0;text-align:center}
+.msg.ok{color:#27ae60}.msg.bad{color:#e74c3c}
+.teacher{background:#fef9e7;border:2px solid #f1c40f;border-radius:10px;padding:12px 16px;margin-top:18px;font-size:15px}
+.teacher summary{cursor:pointer;font-weight:bold;color:#b7950b}
+.teacher p{margin:8px 0}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.animalcard{background:#fff;border:3px solid #bdc3c7;border-radius:14px;padding:10px 14px;text-align:center;min-width:110px}
+.animalcard .face{font-size:48px}
+.animalcard .en{font-weight:bold;font-size:17px}
+.animalcard .ru{color:#7f8c8d;font-size:14px}
+.steps{display:flex;flex-direction:column-reverse;align-items:center;gap:4px;margin:10px 0}
+.step{width:230px;height:34px;border-radius:8px;background:#ecf0f1;border:2px solid #bdc3c7;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:bold;color:#95a5a6}
+.step.filled{background:#ffeaa7;border-color:#fdcb6e;color:#d35400}
+.chip{display:inline-block;background:#0984e3;color:#fff;padding:10px 16px;border-radius:10px;font-size:18px;cursor:pointer;margin:4px;font-weight:bold}
+.chip.used{visibility:hidden}
+.chip.wrong{background:#e74c3c;animation:shake .4s}
+.numrow{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:12px 0}
+.numcell{width:52px;height:52px;border-radius:10px;background:#dfe6e9;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:bold;color:#2d3436}
+.numcell.q{background:#ffeaa7;color:#e17055;font-size:28px}
+.candles{font-size:26px;min-height:36px;letter-spacing:2px}
+.cake{font-size:60px}
+.counter{font-size:40px;font-weight:bold;color:#6c5ce7}
+.field{background:#fff;border:3px solid #a29bfe;border-radius:16px;padding:18px;margin:12px 0;text-align:center}
+.volier{background:#fff;border:3px solid #636e72;border-radius:14px;padding:14px;margin:10px 0;text-align:center}
+.volier.locked{background:#dfe6e9}
+.hintbox{background:#ffeaa7;border-radius:10px;padding:10px;margin:8px auto;max-width:420px;font-size:17px}
+.progress{font-size:16px;color:#636e72;margin:6px 0}
+.sun{font-size:80px;text-align:center;animation:spin 8s linear infinite;display:inline-block}
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.confetti{position:fixed;top:-40px;font-size:24px;animation:fall linear infinite;z-index:5;pointer-events:none}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+.ticket{background:linear-gradient(135deg,#f9ca24,#f0932b);border:4px solid #b7791f;border-radius:16px;padding:20px;max-width:480px;margin:16px auto;text-align:center;box-shadow:0 6px 16px rgba(0,0,0,.2)}
+.ticket h3{font-size:24px;margin-bottom:8px}
+.ticket p{font-size:17px;margin:5px 0}
+.ticket input{font-size:18px;padding:8px;border-radius:8px;border:2px solid #b7791f;text-align:center;max-width:220px}
+#menuOverlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100;overflow:auto;padding:30px 16px}
+#menuOverlay .panel{background:#fff;max-width:520px;margin:0 auto;border-radius:14px;padding:20px}
+#menuOverlay h3{margin-bottom:12px;color:#8e44ad}
+#menuOverlay .mlink{display:block;width:100%;text-align:left;background:#f1f2f6;border:none;border-radius:10px;padding:12px 14px;font-size:17px;margin:6px 0;cursor:pointer}
+#menuOverlay .mlink:hover{background:#dfe6e9}
+.nextrow{text-align:center;margin-top:22px;padding-top:14px;border-top:2px dashed #bdc3c7}
+.bigspell{font-size:34px;font-weight:bold;color:#d35400;text-align:center;margin:14px 0}
+.finalphrase{font-size:19px;margin:6px 0}
+</style>
+</head>
+<body>
+<div id="errbar">⚠ Ошибка: <span id="errmsg"></span></div>
+<header>
+  <button class="hbtn gray" id="backBtn" onclick="goBack()">⬅ Назад</button>
+  <div class="htitle">🦁 The Birthday Zoo</div>
+  <div style="font-size:17px">Волшебство: <span class="magic-count">0</span>/4 ✨</div>
+  <button class="hbtn blue" onclick="toggleMenu()">☰ Все задания</button>
+  <button class="hbtn gray" id="sndBtn" onclick="toggleSound()">🔊 Звук вкл</button>
+</header>
+
+<!-- 1. СТАРТ -->
+<div class="page active" id="p_start">
+  <h1>🦁 The Birthday Zoo 🎂</h1>
+  <h2 style="text-align:center">Спасаем зоопарк от волшебницы Глюкини!</h2>
+  <div class="field" style="background:#fff;border-color:#e17055">
+    <p style="font-size:19px;line-height:1.6">📜 <b>Письмо из зоопарка «Дружба»:</b><br><br>
+    «Дорогие ребята! Помогите! Злая волшебница Глюкиня стёрла всё в нашем зоопарке: таблички с названиями вольеров, дни рождения зверей и даже их умения! Теперь звери не знают, сколько им лет, и забыли, что умеют. Без вашей помощи праздник не состоится. Спасите наш зоопарк!»</p>
+  </div>
+  <div class="spell">
+    <div style="font-size:20px">Наши волшебные слова:</div>
+    <div class="big">One, two, three — zoo, come back to me!</div>
+    <div style="color:#636e72">Раз, два, три — зоопарк, вернись ко мне!</div>
+  </div>
+  <div style="text-align:center;margin-top:16px">
+    <button class="btn orange" onclick="pledge()">🤝 Принять присягу спасателей</button>
+  </div>
+  <div id="pledgeMsg" class="msg ok"></div>
+  <div class="teacher"><details><summary>👨‍🏫 Подсказка учителю</summary>
+    <p><b>Good morning, children!</b> — Доброе утро, дети!</p>
+    <p><b>I have got a big surprise for you today!</b> — У меня для вас сегодня большой сюрприз!</p>
+    <p><b>Can you help the animals? — Yes, we can!</b> — Вы можете помочь зверям? — Да, мы можем!</p>
+    <p><b>You are the Zoo Rescue Team now! Repeat after me: ZOO! RESCUE! TEAM!</b></p>
+    <p>Повторите заклинание 2–3 раза: шёпотом, громче, «как суперволшебники».</p>
+  </details></div>
+  <div class="nextrow"><button class="btn" onclick="showPage('p_spell1')">🪄 Дальше: заклинание №1</button></div>
+</div>
+
+<!-- 2. ЗАКЛИНАНИЕ 1 -->
+<div class="page" id="p_spell1">
+  <h1>🪄 Заклинание №1</h1>
+  <div class="spell"><div class="big">One, two, three — zoo, come back to me!</div></div>
+  <div style="text-align:center;margin-top:14px"><button class="btn done" onclick="showPage('p_ladder')">🪄 Начать задание: Числовая лестница</button></div>
+</div>
+
+<!-- 3. ЛЕСТНИЦА -->
+<div class="page" id="p_ladder">
+  <h1>🪜 Числовая лестница (0–20)</h1>
+  <p class="progress">Нажимайте числа по порядку: 0, 1, 2… Ступенька заполнится!</p>
+  <div class="steps" id="ladderSteps"></div>
+  <div class="row" id="ladderChips"></div>
+  <div class="msg" id="ladderMsg"></div>
+  <div class="teacher"><details><summary>👨‍🏫 Подсказка учителю</summary>
+    <p><b>Listen and repeat: zero, one, two, three…</b> — хоровая отработка 0–20.</p>
+    <p><b>Голос-великан и голос-мышонок:</b> 0–10 — басом, 11–20 — тонким писком.</p>
+    <p><b>Прыг-число:</b> показывайте карточку — дети подпрыгивают столько раз, какое число (13–20 — один большой прыжок и хлопок).</p>
+  </details></div>
+  <div class="nextrow" id="ladderNext" style="display:none">
+    <button class="btn done" onclick="showPage('p_spell2')">➡ Следующее задание: What is missing?</button>
+  </div>
+</div>
+
+<!-- 4. ЗАКЛИНАНИЕ 2 -->
+<div class="page" id="p_spell2">
+  <h1>🪄 Заклинание №2</h1>
+  <div class="spell"><div class="big">One, two, three — zoo, come back to me!</div></div>
+  <div style="text-align:center;margin-top:14px"><button class="btn done" onclick="showPage('p_missing')">🪄 Начать задание: What is missing?</button></div>
+</div>
+
+<!-- 5. WHAT IS MISSING -->
+<div class="page" id="p_missing">
+  <h1>❓ What is missing?</h1>
+  <p class="progress">Раунд <span id="missRound">1</span> из 4. Какое число спряталось?</p>
+  <div class="numrow" id="missRow"></div>
+  <div class="row" id="missOpts"></div>
+  <div class="msg" id="missMsg"></div>
+  <div class="teacher"><details><summary>👨‍🏫 Подсказка учителю</summary>
+    <p><b>Close your eyes!… Open your eyes! What is missing?</b> — Закройте глаза!… Откройте! Что пропало?</p>
+    <p>Дети называют пропавшее число хором, темп нарастает с каждым раундом.</p>
+  </details></div>
+  <div class="nextrow" id="missNext" style="display:none">
+    <button class="btn done" onclick="showPage('p_spell3')">➡ Следующее задание: Count the animals</button>
+  </div>
+</div>
+
+<!-- 6. ЗАКЛИНАНИЕ 3 -->
+<div class="page" id="p_spell3">
+  <h1>🪄 Заклинание №3</h1>
+  <div class="spell"><div class="big">One, two, three — zoo, come back to me!</div></div>
+  <div style="text-align:center;margin-top:14px"><button class="btn done" onclick="showPage('p_count')">🪄 Начать задание: Count the animals</button></div>
+</div>
+
+<!-- 7. COUNT ANIMALS -->
+<div class="page" id="p_count">
+  <h1>🔢 Count the animals</h1>
+  <p class="progress">Раунд <span id="cntRound">1</span> из 3. Считаем хором!</p>
+  <h2 id="cntQuestion" style="text-align:center"></h2>
+  <div class="row" id="cntAnimals"></div>
+  <div class="row" id="cntOpts"></div>
+  <div class="msg" id="cntMsg"></div>
+  <div class="teacher"><details><summary>👨‍🏫 Подсказка учителю</summary>
+    <p><b>How many cats can you see? Count, please!</b> — Сколько котов вы видите? Посчитайте!</p>
+    <p>Дети считают хором: one, two, three… Можно кликать по зверюшкам — они выделяются, чтобы не сбиться.</p>
+  </details></div>
+  <div class="nextrow" id="cntNext" style="display:none">
+    <button class="btn done" onclick="showPage('p_spell4')">➡ Следующее задание: Торт и свечки</button>
+  </div>
+</div>
+
+<!-- 8. ЗАКЛИНАНИЕ 4 -->
+<div class="page" id="p_spell4">
+  <h1>🪄 Заклинание №4</h1>
+  <div class="spell"><div class="big">One, two, three — zoo, come back to me!</div></div>
+  <div style="text-align:center;margin-top:14px"><button class="btn done" onclick="showPage('p_cakes')">🪄 Начать задание: Торт и свечки</button></div>
+</div>
+
+<!-- 9. CAKES -->
+<div class="page" id="p_cakes">
+  <h1>🎂 Торт и свечки</h1>
+  <p class="progress">Зверь <span id="cakeRound">1</span> из 6. Сколько свечек нужно?</p>
+  <div class="field">
+    <div class="cake" id="cakeFace">🐱</div>
+    <div style="font-size:20px;font-weight:bold" id="cakeName">The cat</div>
+    <div class="candles" id="cakeCandles"></div>
+    <div>
+      <button class="btn" onclick="candleAdd()">+ 🕯️</button>
+      <button class="btn orange" onclick="candleRemove()">− 🕯️</button>
+    </div>
+    <button class="btn done" onclick="cakeCheck()">✅ Check!</button>
+  </div>
+  <div class="msg" id="cakeMsg"></div>
+  <div class="teacher"><details><summary>👨‍🏫 Подсказка учителю</summary>
+    <p><b>How old is the cat? — The cat is four! So we need four candles. Count with me!</b></p>
+    <p>Дети считают свечки хором. Верно — торт «зажигается»: <b>The cat is four!</b></p>
+  </details></div>
+  <div class="nextrow" id="cakeNext" style="display:none">
+    <button class="btn done" onclick="showPage('p_spell5')">➡ Следующее задание: How old are you?</button>
+  </div>
+</div>
+
+<!-- 10. ЗАКЛИНАНИЕ 5 -->
+<div class="page" id="p_spell5">
+  <h1>🪄 Заклинание №5</h1>
+  <div class="spell"><div class="big">One, two, three — zoo, come back to me!</div></div>
+  <div style="text-align:center;margin-top:14px"><button class="btn done" onclick="showPage('p_ball')">🪄 Начать задание: How old are you?</button></div>
+</div>
+
+<!-- 11. BALL -->
+<div class="page" id="p_ball">
+  <h1>🏀 How old are you?</h1>
+  <p class="progress">Раунд <span id="ballRound">1</span> из 5. Слушайте ответ и выбирайте цифру!</p>
+  <div class="field">
+    <div style="font-size:34px">🧒</div>
+    <div style="font-size:24px;font-weight:bold;margin:8px 0" id="ballSpeech"></div>
+  </div>
+  <div class="row" id="ballOpts"></div>
+  <div class="msg" id="ballMsg"></div>
+  <div class="teacher"><details><summary>👨‍🏫 Подсказка учителю</summary>
+    <p><b>How old are you? — I am seven!</b> Встаньте в круг, кидайте мяч: поймал — ответил, кидает дальше.</p>
+    <p>Затем спросите «за зверей»: <b>How old are you, Mr Fox? — I am nine!</b></p>
+  </details></div>
+  <div class="nextrow" id="ballNext" style="display:none">
+    <button class="btn done" onclick="showPage('p_spell6')">➡ Следующее задание: It is a… It can…</button>
+  </div>
+</div>
+
+<!-- 12. ЗАКЛИНАНИЕ 6 -->
+<div class="page" id="p_spell6">
+  <h1>🪄 Заклинание №6</h1>
+  <div class="spell"><div class="big">One, two, three — zoo, come back to me!</div></div>
+  <div style="text-align:center;margin-top:14px"><button class="btn done" onclick="showPage('p_can')">🪄 Начать задание: What can it do?</button></div>
+</div>
+
+<!-- 13. CAN -->
+<div class="page" id="p_can">
+  <h1>🏃 What can it do?</h1>
+  <p class="progress">Зверь <span id="canRound">1</span> из 6</p>
+  <div class="field">
+    <div style="font-size:60px" id="canFace">🐱</div>
+    <div style="font-size:22px;font-weight:bold;margin:6px 0" id="canName">It is a cat.</div>
+    <div style="font-size:18px;color:#636e72">Что оно умеет?</div>
+  </div>
+  <div class="row" id="canOpts"></div>
+  <div class="msg" id="canMsg"></div>
+  <div class="msg ok" id="canGesture"></div>
+  <div class="teacher"><details><summary>👨‍🏫 Подсказка учителю</summary>
+    <p><b>Say it with me: It is a cat. It can jump!</b> — повторяем хором и показываем жестом.</p>
+    <p>Затем «Act it out!»: называете зверя — дети изображают умение. Ускоряйте темп!</p>
+  </details></div>
+  <div class="nextrow" id="canNext" style="display:none">
+    <button class="btn done" onclick="showPage('p_spell7')">➡ Следующее задание: Guess who?</button>
+  </div>
+</div>
+
+<!-- 14. ЗАКЛИНАНИЕ 7 -->
+<div class="page" id="p_spell7">
+  <h1>🪄 Заклинание №7</h1>
+  <div class="spell"><div class="big">One, two, three — zoo, come back to me!</div></div>
+  <div style="text-align:center;margin-top:14px"><button class="btn done" onclick="showPage('p_guess')">🪄 Начать задание: Guess who?</button></div>
+</div>
+
+<!-- 15. GUESS WHO -->
+<div class="page" id="p_guess">
+  <h1>🕵️ Guess who?</h1>
+  <p class="progress">Загадка <span id="gRound">1</span> из 5</p>
+  <div class="field">
+    <div style="font-size:22px;font-weight:bold" id="gRiddle"></div>
+  </div>
+  <div class="row" id="gOpts"></div>
+  <div class="msg" id="gMsg"></div>
+  <div class="teacher"><details><summary>👨‍🏫 Подсказка учителю</summary>
+    <p>Читайте загадку медленно. Дети угадывают зверя, затем повторяют хором полную фразу: <b>It is a fish. It can swim.</b></p>
+  </details></div>
+  <div class="nextrow" id="gNext" style="display:none">
+    <button class="btn done" onclick="showPage('p_spell8')">➡ Следующее задание: Mystery Zoo</button>
+  </div>
+</div>
+
+<!-- 16. ЗАКЛИНАНИЕ 8 -->
+<div class="page" id="p_spell8">
+  <h1>🪄 Заклинание №8</h1>
+  <div class="spell"><div class="big">One, two, three — zoo, come back to me!</div></div>
+  <div style="text-align:center;margin-top:14px"><button class="btn done" onclick="showPage('p_mystery')">🪄 Начать задание: Mystery Zoo</button></div>
+</div>
+
+<!-- 17. MYSTERY ZOO -->
+<div class="page" id="p_mystery">
+  <h1>🔒 Mystery Zoo</h1>
+  <p class="progress">Вольер <span id="mzRound">1</span> из 6. Откройте вольер и разгадайте зверя!</p>
+  <div class="volier locked" id="mzBox">
+    <div style="font-size:50px" id="mzLock">🔒</div>
+    <button class="btn" id="mzOpenBtn" onclick="mzOpen()">🔓 Открыть вольер</button>
+    <div id="mzHints" style="display:none">
+      <div class="hintbox" id="mzHint1"></div>
+      <div class="hintbox" id="mzHint2"></div>
+      <div class="row" id="mzOpts"></div>
+    </div>
+  </div>
+  <div class="msg" id="mzMsg"></div>
+  <div class="field" id="mzReveal" style="display:none;border-color:#27ae60">
+    <div style="font-size:60px" id="mzFace"></div>
+    <div class="finalphrase" id="mzPhrase" style="font-weight:bold"></div>
+    <div style="color:#27ae60;font-weight:bold">Зверь спасён! 🎉</div>
+  </div>
+  <div class="teacher"><details><summary>👨‍🏫 Подсказка учителю</summary>
+    <p>Дети называют зверя, умение и возраст. Полный ответ — вольер распахивается.</p>
+    <p><b>Вариант «для сильных»:</b> Now you are the teacher! Describe the animal, I will guess!</p>
+  </details></div>
+  <div class="nextrow" id="mzNext" style="display:none">
+    <button class="btn done" onclick="showPage('p_final')">➡ Финал: зоопарк расколдован!</button>
+  </div>
+</div>
+
+<!-- 18. ФИНАЛ -->
+<div class="page" id="p_final">
+  <h1>🎉 Зоопарк расколдован!</h1>
+  <div style="text-align:center"><span class="sun">☀️</span></div>
+  <div class="field" style="border-color:#f39c12">
+    <h2 style="text-align:center">Our zoo is back!</h2>
+    <div id="finalList"></div>
+  </div>
+  <div class="ticket">
+    <h3>🎫 ZOO RESCUE TEAM — Золотой билет</h3>
+    <p>✅ I can count from 0 to 20!</p>
+    <p>✅ I can ask: How old are you?</p>
+    <p>✅ I can say: It is a cat. It can jump.</p>
+    <p>Имя: <input id="ticketName" placeholder="Ваше имя" oninput="updateTicket()"></p>
+    <p id="ticketGreet" style="font-size:22px;font-weight:bold;color:#8e44ad"></p>
+    <p style="font-size:30px">🏅🦁🎈</p>
+  </div>
+  <div style="text-align:center"><button class="btn orange" onclick="playAgain()">🔄 Play again</button></div>
+  <div class="teacher"><details><summary>👨‍🏫 Подсказка учителю</summary>
+    <p><b>Now say the biggest spell! All together: ONE, TWO, THREE — ZOO, COME BACK TO ME!</b></p>
+    <p><b>Hooray! The zoo is back!</b> Дети хором повторяют фразу про каждого зверя.</p>
+    <p>Рефлексия: «Что было самым трудным? Что запомнилось?» Затем — Good bye, my little rescuers!</p>
+  </details></div>
+</div>
+
+<!-- МЕНЮ -->
+<div id="menuOverlay" onclick="if(event.target===this)toggleMenu()">
+  <div class="panel">
+    <h3>☰ Все задания</h3>
+    <div id="menuList"></div>
+    <button class="btn gray" style="background:#7f8c8d" onclick="toggleMenu()">✖ Закрыть</button>
+  </div>
+</div>
+
+<script>
+window.onerror=function(m){var e=document.getElementById('errbar');if(e){e.style.display='block';document.getElementById('errmsg').textContent=String(m);}return false;};
+
+/* ---------- звук ---------- */
+var soundOn=true;
+function toggleSound(){soundOn=!soundOn;document.getElementById('sndBtn').textContent=soundOn?'🔊 Звук вкл':'🔇 Звук выкл';}
+function beep(good){if(!soundOn)return;try{var c=new (window.AudioContext||window.webkitAudioContext)();var o=c.createOscillator();var g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=good?880:220;g.gain.value=0.15;o.start();setTimeout(function(){o.stop();c.close();},good?200:300);}catch(e){}}
+
+/* ---------- страницы ---------- */
+var ORDER=['p_start','p_spell1','p_ladder','p_spell2','p_missing','p_spell3','p_count','p_spell4','p_cakes','p_spell5','p_ball','p_spell6','p_can','p_spell7','p_guess','p_spell8','p_mystery','p_final'];
+var TITLES={'p_start':'🏠 Старт','p_spell1':'🪄 Заклинание 1','p_ladder':'🪜 Числовая лестница','p_spell2':'🪄 Заклинание 2','p_missing':'❓ What is missing?','p_spell3':'🪄 Заклинание 3','p_count':'🔢 Count the animals','p_spell4':'🪄 Заклинание 4','p_cakes':'🎂 Торт и свечки','p_spell5':'🪄 Заклинание 5','p_ball':'🏀 How old are you?','p_spell6':'🪄 Заклинание 6','p_can':'🏃 It is a… It can…','p_spell7':'🪄 Заклинание 7','p_guess':'🕵️ Guess who?','p_spell8':'🪄 Заклинание 8','p_mystery':'🔒 Mystery Zoo','p_final':'🎉 Финал'};
+var current='p_start';
+function showPage(id){
+  if(!document.getElementById(id))return;
+  var pages=document.querySelectorAll('.page');
+  for(var i=0;i<pages.length;i++){pages[i].className='page';}
+  document.getElementById(id).className='page active';
+  current=id;
+  try{window.scrollTo(0,0);}catch(e){}
+  if(id==='p_final'){confettiGo();beep(true);}
+}
+function goBack(){
+  var i=ORDER.indexOf(current);
+  if(i>0)showPage(ORDER[i-1]);
+}
+function toggleMenu(){
+  var m=document.getElementById('menuOverlay');
+  m.style.display=(m.style.display==='block')?'none':'block';
+}
+(function(){
+  var h='';
+  for(var i=0;i<ORDER.length;i++){
+    h+='<button class="mlink" onclick="showPage(\''+ORDER[i]+'\');toggleMenu()">'+(i+1)+'. '+TITLES[ORDER[i]]+'</button>';
+  }
+  document.getElementById('menuList').innerHTML=h;
+})();
+
+/* ---------- волшебство ---------- */
+var magic=0;
+function taskDone(){
+  if(magic<4){magic++;beep(true);}
+  var els=document.querySelectorAll('.magic-count');
+  for(var i=0;i<els.length;i++){els[i].textContent=String(magic);}
+}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function confettiGo(){
+  var em=['🎉','🎈','⭐','✨','🎊'];
+  for(var i=0;i<24;i++){
+    var s=document.createElement('span');
+    s.className='confetti';s.textContent=em[i%em.length];
+    s.style.left=(Math.random()*96)+'%';
+    s.style.animationDuration=(2.5+Math.random()*3)+'s';
+    s.style.animationDelay=(Math.random()*2)+'s';
+    document.body.appendChild(s);
+  }
+}
+function pledge(){
+  document.getElementById('pledgeMsg').textContent='🦸 ZOO! RESCUE! TEAM! Вы — команда спасателей!';
+  beep(true);
+}
+
+/* ---------- лестница ---------- */
+var NUMWORDS=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty'];
+var ladNext=0;
+(function(){
+  var stepsHtml='';
+  for(var i=0;i<21;i++){stepsHtml+='<div class="step" id="step'+i+'">'+i+'</div>';}
+  document.getElementById('ladderSteps').innerHTML=stepsHtml;
+  var nums=[];for(var j=0;j<21;j++)nums.push(j);
+  shuffle(nums);
+  var ch='';
+  for(var k=0;k<21;k++){ch+='<button class="chip" id="chip'+nums[k]+'" onclick="ladClick('+nums[k]+')">'+nums[k]+'</button>';}
+  document.getElementById('ladderChips').innerHTML=ch;
+})();
+function ladClick(n){
+  var chip=document.getElementById('chip'+n),step=document.getElementById('step'+n),msg=document.getElementById('ladderMsg');
+  if(n===ladNext){
+    chip.className='chip used';step.className='step filled';step.textContent=n+' — '+NUMWORDS[n];
+    msg.className='msg ok';msg.textContent='✅ '+NUMWORDS[n]+'!';beep(true);
+    ladNext++;
+    if(ladNext>20){msg.className='msg ok';msg.textContent='🏆 Все числа вернулись! Числовая лестница спасена!';document.getElementById('ladderNext').style.display='block';taskDone();}
+  }else{
+    chip.className='chip wrong';msg.className='msg bad';msg.textContent='❌ Try again! Нужно число '+ladNext+' ('+NUMWORDS[ladNext]+')';beep(false);
+    setTimeout(function(){chip.className='chip';},450);
+  }
+}
+
+/* ---------- what is missing ---------- */
+var missData=[{gone:3},{gone:12},{gone:0},{gone:19}];
+var missIdx=0,missDone=false;
+function missShow(){
+  var g=missData[missIdx].gone,row='';
+  for(var i=0;i<21;i++){
+    if(i===g){row+='<div class="numcell q">❓</div>';}else{row+='<div class="numcell">'+i+'</div>';}
+  }
+  document.getElementById('missRow').innerHTML=row;
+  document.getElementById('missRound').textContent=String(missIdx+1);
+  var wrongs=[];while(wrongs.length<2){var r=Math.floor(Math.random()*21);if(r!==g&&wrongs.indexOf(r)<0)wrongs.push(r);}
+  var opts=shuffle([g,wrongs[0],wrongs[1]]);
+  var h='';
+  for(var k=0;k<opts.length;k++){h+='<button class="answerbtn" onclick="missPick('+opts[k]+',this)">'+NUMWORDS[opts[k]]+'</button>';}
+  document.getElementById('missOpts').innerHTML=h;
+  document.getElementById('missMsg').textContent='';document.getElementById('missMsg').className='msg';
+}
+function missPick(n,btn){
+  var msg=document.getElementById('missMsg');
+  if(n===missData[missIdx].gone){
+    btn.className='answerbtn right';msg.className='msg ok';msg.textContent='✅ Да! '+NUMWORDS[n]+' пропало!';beep(true);
+    missIdx++;
+    if(missIdx>=4){msg.textContent='🏆 Числа больше не теряются!';missDone=true;document.getElementById('missNext').style.display='block';}
+    else{setTimeout(missShow,1200);}
+  }else{
+    btn.className='answerbtn wrong';msg.className='msg bad';msg.textContent='❌ Try again!';beep(false);
+    setTimeout(function(){btn.className='answerbtn';},450);
+  }
+}
+
+/* ---------- count animals ---------- */
+var cntData=[{face:'🐱',ru:'котов',q:'How many cats can you see?',n:4},{face:'🐦',ru:'птичек',q:'How many birds can you see?',n:7},{face:'🐵',ru:'мартышек',q:'How many monkeys can you see?',n:10}];
+var cntIdx=0;
+function cntShow(){
+  var d=cntData[cntIdx];
+  document.getElementById('cntRound').textContent=String(cntIdx+1);
+  document.getElementById('cntQuestion').textContent=d.q+' — Сколько '+d.ru+'?';
+  var h='';
+  for(var i=0;i<d.n;i++){h+='<span class="animalface" style="font-size:52px;cursor:pointer" onclick="this.style.opacity=this.style.opacity===\'0.35\'?\'1\':\'0.35\'">'+d.face+'</span>';}
+  document.getElementById('cntAnimals').innerHTML=h;
+  var wrongs=[];while(wrongs.length<2){var r=Math.floor(Math.random()*21);if(r!==d.n&&r>0&&wrongs.indexOf(r)<0)wrongs.push(r);}
+  var opts=shuffle([d.n,wrongs[0],wrongs[1]]);
+  var bh='';
+  for(var k=0;k<opts.length;k++){bh+='<button class="answerbtn" onclick="cntPick('+opts[k]+',this)">'+opts[k]+'</button>';}
+  document.getElementById('cntOpts').innerHTML=bh;
+  document.getElementById('cntMsg').textContent='';document.getElementById('cntMsg').className='msg';
+}
+function cntPick(n,btn){
+  var msg=document.getElementById('cntMsg'),d=cntData[cntIdx];
+  if(n===d.n){
+    btn.className='answerbtn right';msg.className='msg ok';msg.textContent='✅ Да! '+d.n+' '+d.ru+'! '+NUMWORDS[d.n]+'!';beep(true);
+    cntIdx++;
+    if(cntIdx>=3){msg.textContent='🏆 Числа вернулись! Первая частичка волшебства ваша!';document.getElementById('cntNext').style.display='block';taskDone();}
+    else{setTimeout(cntShow,1400);}
+  }else{
+    btn.className='answerbtn wrong';msg.className='msg bad';msg.textContent='❌ Try again!';beep(false);
+    setTimeout(function(){btn.className='answerbtn';},450);
+  }
+}
+
+/* ---------- cakes ---------- */
+var cakeData=[{face:'🐱',en:'The cat',ru:'кот',age:4},{face:'🐶',en:'The dog',ru:'собака',age:8},{face:'🦊',en:'The fox',ru:'лиса',age:9},{face:'🐦',en:'The bird',ru:'птичка',age:2},{face:'🐸',en:'The frog',ru:'лягушка',age:6},{face:'🐵',en:'The monkey',ru:'мартышка',age:10}];
+var cakeIdx=0,candles=0;
+function cakeShow(){
+  var d=cakeData[cakeIdx];
+  document.getElementById('cakeRound').textContent=String(cakeIdx+1);
+  document.getElementById('cakeFace').textContent=d.face;
+  document.getElementById('cakeName').textContent=d.en+' ('+d.ru+') — How old is it?';
+  candles=0;cakeDraw();
+  document.getElementById('cakeMsg').textContent='';document.getElementById('cakeMsg').className='msg';
+}
+function cakeDraw(){
+  var s='';for(var i=0;i<candles;i++)s+='🕯️';
+  document.getElementById('cakeCandles').textContent=s;
+}
+function candleAdd(){if(candles<20){candles++;cakeDraw();}}
+function candleRemove(){if(candles>0){candles--;cakeDraw();}}
+function cakeCheck(){
+  var msg=document.getElementById('cakeMsg'),d=cakeData[cakeIdx];
+  if(candles===d.age){
+    msg.className='msg ok';msg.textContent='🎉 Верно! '+d.en+' is '+NUMWORDS[d.age]+'! Торт зажёгся!';
+    document.getElementById('cakeFace').textContent='🎂✨';
+    beep(true);cakeIdx++;
+    if(cakeIdx>=6){msg.textContent='🏆 Все дни рождения вернулись! Вторая частичка волшебства ваша!';document.getElementById('cakeNext').style.display='block';taskDone();}
+    else{setTimeout(cakeShow,1800);}
+  }else{
+    msg.className='msg bad';msg.textContent='❌ Try again! Посчитайте свечки ещё раз!';beep(false);
+  }
+}
+
+/* ---------- ball ---------- */
+var ballData=[{word:'six',n:6},{word:'twelve',n:12},{word:'nine',n:9},{word:'fifteen',n:15},{word:'two',n:2}];
+var ballIdx=0;
+function ballShow(){
+  var d=ballData[ballIdx];
+  document.getElementById('ballRound').textContent=String(ballIdx+1);
+  document.getElementById('ballSpeech').textContent='How old are you? — I am '+d.word+'.';
+  var wrongs=[];while(wrongs.length<2){var r=1+Math.floor(Math.random()*20);if(r!==d.n&&wrongs.indexOf(r)<0)wrongs.push(r);}
+  var opts=shuffle([d.n,wrongs[0],wrongs[1]]);
+  var h='';
+  for(var k=0;k<opts.length;k++){h+='<button class="answerbtn" onclick="ballPick('+opts[k]+',this)">'+opts[k]+'</button>';}
+  document.getElementById('ballOpts').innerHTML=h;
+  document.getElementById('ballMsg').textContent='';document.getElementById('ballMsg').className='msg';
+}
+function ballPick(n,btn){
+  var msg=document.getElementById('ballMsg'),d=ballData[ballIdx];
+  if(n===d.n){
+    btn.className='answerbtn right';msg.className='msg ok';msg.textContent='✅ Верно! '+d.word+' = '+d.n+'!';beep(true);
+    ballIdx++;
+    if(ballIdx>=5){msg.textContent='🏆 Слова и цифры дружат!';document.getElementById('ballNext').style.display='block';}
+    else{setTimeout(ballShow,1300);}
+  }else{
+    btn.className='answerbtn wrong';msg.className='msg bad';msg.textContent='❌ Try again!';beep(false);
+    setTimeout(function(){btn.className='answerbtn';},450);
+  }
+}
+
+/* ---------- can ---------- */
+var canData=[{face:'🐱',en:'a cat',ru:'кот',can:'jump',ru2:'прыгать',ges:'🤸 Прыгаем! Jump!'},{face:'🐸',en:'a frog',ru:'лягушка',can:'hop',ru2:'прыгать на корточках',ges:' squat — приседаем! Hop!'},{face:'🐦',en:'a bird',ru:'птица',can:'fly',ru2:'летать',ges:'🕊️ Летаем! Fly!'},{face:'🐟',en:'a fish',ru:'рыба',can:'swim',ru2:'плавать',ges:'🏊 Плывём! Swim!'},{face:'🐶',en:'a dog',ru:'собака',can:'run',ru2:'бегать',ges:'🏃 Бежим! Run!'},{face:'🐵',en:'a monkey',ru:'мартышка',can:'climb',ru2:'лазать',ges:'🧗 Лазаем! Climb!'}];
+var canIdx=0;
+function canShow(){
+  var d=canData[canIdx];
+  document.getElementById('canRound').textContent=String(canIdx+1);
+  document.getElementById('canFace').textContent=d.face;
+  document.getElementById('canName').textContent='It is '+d.en+' ('+d.ru+').';
+  var wrongs=[];while(wrongs.length<2){var r=canData[Math.floor(Math.random()*6)].can;if(r!==d.can&&wrongs.indexOf(r)<0)wrongs.push(r);}
+  var opts=shuffle([d.can,wrongs[0],wrongs[1]]);
+  var h='';
+  for(var k=0;k<opts.length;k++){h+='<button class="answerbtn" onclick="canPick(\''+opts[k]+'\',this)">'+opts[k]+' — '+canRus(opts[k])+'</button>';}
+  document.getElementById('canOpts').innerHTML=h;
+  document.getElementById('canMsg').textContent='';document.getElementById('canMsg').className='msg';
+  document.getElementById('canGesture').textContent='';
+}
+function canRus(c){var d=canData;for(var i=0;i<d.length;i++)if(d[i].can===c)return d[i].ru2;return c;}
+function canPick(c,btn){
+  var msg=document.getElementById('canMsg'),d=canData[canIdx];
+  if(c===d.can){
+    btn.className='answerbtn right';msg.className='msg ok';msg.textContent='✅ It is '+d.en+'. It can '+d.can+'!';beep(true);
+    document.getElementById('canGesture').textContent=d.ges;
+    canIdx++;
+    if(canIdx>=6){msg.textContent='🏆 Все умения вернулись!';document.getElementById('canNext').style.display='block';}
+    else{setTimeout(canShow,2200);}
+  }else{
+    btn.className='answerbtn wrong';msg.className='msg bad';msg.textContent='❌ Try again!';beep(false);
+    setTimeout(function(){btn.className='answerbtn';},450);
+  }
+}
+
+/* ---------- guess who ---------- */
+var gData=[
+ {riddle:'It can swim. It is blue.',a:'🐟',opts:['🐟','🐱','🐦']},
+ {riddle:'It can fly. It is small.',a:'🐦',opts:['🐶','🐦','🦊']},
+ {riddle:'It can jump. It is green.',a:'🐸',opts:['🐸','🐵','🐟']},
+ {riddle:'It can climb. It likes bananas.',a:'🐵',opts:['🐱','🐸','🐵']},
+ {riddle:'It can run. It says "Woof!"',a:'🐶',opts:['🐶','🐦','🐸']}
+];
+var gIdx=0;
+function gShow(){
+  var d=gData[gIdx];
+  document.getElementById('gRound').textContent=String(gIdx+1);
+  document.getElementById('gRiddle').textContent=d.riddle;
+  var h='';
+  for(var k=0;k<d.opts.length;k++){
+    h+='<button class="answerbtn" onclick="gPick(\''+d.opts[k]+'\',this)" style="font-size:44px;padding:10px 26px">'+d.opts[k]+'</button>';
+  }
+  document.getElementById('gOpts').innerHTML=h;
+  document.getElementById('gMsg').textContent='';document.getElementById('gMsg').className='msg';
+}
+function gPick(a,btn){
+  var msg=document.getElementById('gMsg'),d=gData[gIdx];
+  if(a===d.a){
+    btn.className='answerbtn right';msg.className='msg ok';msg.textContent='✅ Да! Это '+d.a+'!';beep(true);
+    gIdx++;
+    if(gIdx>=5){msg.textContent='🏆 Все звери разгаданы!';document.getElementById('gNext').style.display='block';}
+    else{setTimeout(gShow,1300);}
+  }else{
+    btn.className='answerbtn wrong';msg.className='msg bad';msg.textContent='❌ Try again!';beep(false);
+    setTimeout(function(){btn.className='answerbtn';},450);
+  }
+}
+
+/* ---------- mystery zoo ---------- */
+var mzData=[
+ {face:'🐱',en:'cat',ru:'кот',can:'jump',age:4},
+ {face:'🐶',en:'dog',ru:'собака',can:'run',age:8},
+ {face:'🐦',en:'bird',ru:'птица',can:'fly',age:2},
+ {face:'🐸',en:'frog',ru:'лягушка',can:'hop',age:6},
+ {face:'🐟',en:'fish',ru:'рыбка',can:'swim',age:1},
+ {face:'🐵',en:'monkey',ru:'мартышка',can:'climb',age:10}
+];
+var mzIdx=0;
+function mzShow(){
+  document.getElementById('mzRound').textContent=String(mzIdx+1);
+  document.getElementById('mzBox').className='volier locked';
+  document.getElementById('mzLock').style.display='block';
+  document.getElementById('mzLock').textContent='🔒';
+  document.getElementById('mzOpenBtn').style.display='inline-block';
+  document.getElementById('mzHints').style.display='none';
+  document.getElementById('mzReveal').style.display='none';
+  document.getElementById('mzMsg').textContent='';document.getElementById('mzMsg').className='msg';
+}
+function mzOpen(){
+  var d=mzData[mzIdx];
+  document.getElementById('mzLock').style.display='none';
+  document.getElementById('mzOpenBtn').style.display='none';
+  document.getElementById('mzBox').className='volier';
+  var c='';for(var i=0;i<d.age;i++)c+='🕯️';
+  document.getElementById('mzHint1').innerHTML='💬 Подсказка 1: «It can <b>'+d.can+'</b>» — оно умеет '+canRus(d.can)+'.';
+  document.getElementById('mzHint2').innerHTML='💬 Подсказка 2: торт со свечками — <b>'+c+'</b> = '+d.age+'. «It is '+d.age+'!»';
+  var opts=shuffle(mzData.slice());
+  var chosen=[d],o=0;
+  while(chosen.length<3){if(opts[o]!==d)chosen.push(opts[o]);o++;}
+  chosen=shuffle(chosen);
+  var h='';
+  for(var k=0;k<3;k++){h+='<button class="answerbtn" style="font-size:44px" onclick="mzPick(\''+chosen[k].en+'\',this)">'+chosen[k].face+'</button>';}
+  document.getElementById('mzOpts').innerHTML=h;
+  document.getElementById('mzHints').style.display='block';
+}
+function mzPick(en,btn){
+  var msg=document.getElementById('mzMsg'),d=mzData[mzIdx];
+  if(en===d.en){
+    btn.className='answerbtn right';beep(true);
+    document.getElementById('mzMsg').className='msg ok';
+    document.getElementById('mzReveal').style.display='block';
+    document.getElementById('mzFace').textContent=d.face;
+    document.getElementById('mzPhrase').textContent='It is a '+d.en+'. It can '+d.can+'. It is '+NUMWORDS[d.age]+'.';
+    mzIdx++;
+    if(mzIdx>=6){msg.textContent='🏆 Все вольеры открыты! Зоопарк почти спасён!';document.getElementById('mzNext').style.display='block';taskDone();}
+    else{setTimeout(mzShow,2600);}
+  }else{
+    btn.className='answerbtn wrong';msg.className='msg bad';msg.textContent='❌ Try again! Зверь засыпает обратно…';beep(false);
+    setTimeout(function(){btn.className='answerbtn';},450);
+  }
+}
+
+/* ---------- финал ---------- */
+function finalShow(){
+  var h='';
+  for(var i=0;i<mzData.length;i++){
+    var d=mzData[i];
+    h+='<div class="finalphrase">'+d.face+' — It is a '+d.en+'. It can '+d.can+'. It is '+NUMWORDS[d.age]+'. <span style="color:#7f8c8d">('+d.ru+', '+canRus(d.can)+', '+d.age+')</span></div>';
+  }
+  document.getElementById('finalList').innerHTML=h;
+  document.getElementById('ticketGreet').textContent='';
+}
+function updateTicket(){
+  var n=document.getElementById('ticketName').value;
+  document.getElementById('ticketGreet').textContent=n?('Welcome, '+n+'! You are the real Zoo Rescue Team! 🦸'):'';
+}
+function playAgain(){
+  location.reload();
+}
+
+/* ---------- запуск ---------- */
+(function(){
+  if(missData.length>0)missShow();
+  cntShow();cakeShow();ballShow();canShow();gShow();mzShow();finalShow();
+  showPage('p_start');
+})();
+</script>
+</body>
+</html>
