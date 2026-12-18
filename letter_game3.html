@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Letter Game</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { font-family:'Comic Sans MS','Segoe UI',sans-serif; background:linear-gradient(160deg,#2b1b4e,#1a3a6b 60%,#0e5a4a); min-height:100vh; color:#fff; }
+  #ver { position:fixed; top:6px; left:8px; font-size:11px; opacity:.55; z-index:10; }
+  h1 { text-align:center; padding:14px 8px 4px; font-size:26px; text-shadow:0 2px 6px rgba(0,0,0,.5); }
+  .sub { text-align:center; font-size:13px; opacity:.75; margin-bottom:14px; }
+  .grid { display:flex; flex-wrap:wrap; justify-content:center; gap:12px; padding:10px; max-width:640px; margin:0 auto; padding-bottom:40px; }
+  .card { width:88px; height:96px; border-radius:14px; background:rgba(255,255,255,.12); border:2px solid rgba(255,255,255,.25); display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer; transition:transform .12s, background .2s; user-select:none; }
+  .card:active { transform:scale(.9); background:rgba(255,255,255,.3); }
+  .card .big { font-size:38px; font-weight:bold; color:#ffe082; }
+  .card .small { font-size:11px; margin-top:4px; opacity:.8; }
+  .card.hit { background:rgba(76,217,100,.45); border-color:#4cd964; }
+</style>
+</head>
+<body>
+<div id="ver">Letter Game v3</div>
+<h1>Letter Game</h1>
+<div class="sub">Tap a card and hear the letter</div>
+<div class="grid" id="grid"></div>
+
+<script>
+// ---------- Web Audio blip (always works) ----------
+var audioCtx = null;
+function blip(){
+  try {
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = 'sine'; o.frequency.value = 880;
+    g.gain.setValueAtTime(0.25, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.15);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + 0.15);
+  } catch(e){}
+}
+
+// ---------- Voice: TTS first, online fallback ----------
+var ttsOK = null; // null = unknown, true/false
+try {
+  if(window.speechSynthesis){
+    // warm up voices list
+    speechSynthesis.getVoices();
+    speechSynthesis.onvoiceschanged = function(){ speechSynthesis.getVoices(); };
+    ttsOK = true;
+  } else { ttsOK = false; }
+} catch(e){ ttsOK = false; }
+
+var audio = null;
+function speakOnline(letter){
+  // online pronunciation fallback: uses Google translate TTS via audio element
+  try {
+    if(audio){ audio.pause(); }
+    var url = 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=' + encodeURIComponent(letter);
+    audio = new Audio(url);
+    audio.play().catch(function(){
+      // try alternative host
+      audio = new Audio('https://dictionary.yandex.net/sounds/ru/' + encodeURIComponent(letter.toLowerCase()) + '.mp3');
+      audio.play().catch(function(){});
+    });
+  } catch(e){}
+}
+
+function sayLetter(letter){
+  blip(); // guaranteed click sound
+  // 1) try built-in TTS
+  if(ttsOK){
+    try {
+      var u = new SpeechSynthesisUtterance(letter);
+      var vs = speechSynthesis.getVoices() || [];
+      var v = null;
+      for(var i=0;i<vs.length;i++){
+        var n = (vs[i].lang || '').toLowerCase();
+        if(n.indexOf('en-gb') === 0){ v = vs[i]; break; }
+      }
+      if(!v){ for(var j=0;j<vs.length;j++){ if((vs[j].lang||'').toLowerCase().indexOf('en') === 0){ v = vs[j]; break; } } }
+      if(v) u.voice = v;
+      u.lang = v ? v.lang : 'en-GB';
+      u.rate = 0.85;
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+      // if TTS silently fails (WebView), fallback after short delay
+      setTimeout(function(){
+        if(!speechSynthesis.speaking && !speechSynthesis.pending){ speakOnline(letter); }
+      }, 700);
+      return;
+    } catch(e){}
+  }
+  // 2) no TTS at all -> online
+  speakOnline(letter);
+}
+
+// ---------- Letters ----------
+var letters = [
+  ['A','ei'],['B','bi'],['C','si'],['D','di'],['E','i'],
+  ['F','ef'],['G','ji'],['H','eich'],['I','ai'],['J','jei'],
+  ['K','kei'],['L','el'],['M','em'],['N','en'],['O','ou'],
+  ['P','pi'],['Q','kju'],['R','ar'],['S','es'],['T','ti'],
+  ['U','ju'],['V','vi'],['W','dablju'],['X','eks'],['Y','uai'],['Z','zed']
+];
+
+var grid = document.getElementById('grid');
+letters.forEach(function(p){
+  var d = document.createElement('div');
+  d.className = 'card';
+  d.innerHTML = '<div class="big">' + p[0] + '</div><div class="small">' + p[1] + '</div>';
+  d.addEventListener('click', function(){
+    blip();
+    sayLetter(p[0]);
+    d.classList.add('hit');
+    setTimeout(function(){ d.classList.remove('hit'); }, 500);
+  });
+  grid.appendChild(d);
+});
+
+// unlock audio on first touch (mobile requirement)
+document.addEventListener('touchstart', function once(){
+  if(audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  document.removeEventListener('touchstart', once);
+}, {passive:true});
+</script>
+</body>
+</html>
