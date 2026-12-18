@@ -1,0 +1,11 @@
+{
+  "apps": [
+    {
+      "id": "bukva_igra",
+      "name": "Игра с буквами",
+      "description": "Учим буквы",
+      "type": "html",
+      "url": "https://tarmaran.github.io/alfavit-igra/bukva_igra.html"
+    }
+  ]
+}
