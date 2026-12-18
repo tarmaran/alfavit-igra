@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Тренажёр английских слов</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", Arial, sans-serif; background: #f0f4f8; color: #2c3e50; padding: 15px; }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  h1 { text-align: center; font-size: 1.5em; margin: 10px 0 4px; color: #1a5276; }
+  .subtitle { text-align: center; color: #7f8c8d; font-size: .95em; margin-bottom: 14px; }
+  .nav { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 18px; }
+  .nav button { padding: 9px 14px; border: none; border-radius: 22px; background: #d5e4f0; color: #1a5276; font-size: .95em; cursor: pointer; transition: .2s; }
+  .nav button:hover { background: #b8d4ea; }
+  .nav button.active { background: #2980b9; color: #fff; }
+  .card { background: #fff; border-radius: 14px; padding: 22px; box-shadow: 0 2px 10px rgba(0,0,0,.08); min-height: 300px; }
+  .btn { padding: 10px 20px; border: none; border-radius: 8px; background: #2980b9; color: #fff; font-size: 1em; cursor: pointer; margin: 4px; }
+  .btn:hover { background: #1f6391; }
+  .btn.secondary { background: #95a5a6; }
+  .btn.secondary:hover { background: #7b8d8e; }
+  .btn.opt { display: block; width: 100%; text-align: left; background: #eaf2f8; color: #2c3e50; font-size: 1.05em; padding: 12px 16px; margin: 8px 0; border-radius: 10px; }
+  .btn.opt:hover { background: #d6e6f5; }
+  .btn.opt.correct { background: #a9dfbf; color: #145a32; }
+  .btn.opt.wrong { background: #f5b7b1; color: #78281f; }
+  .btn.opt:disabled { cursor: default; }
+  .big-word { font-size: 2.2em; text-align: center; margin: 18px 0 6px; font-weight: 600; }
+  .big-trans { text-align: center; color: #8e44ad; font-size: 1.2em; margin-bottom: 6px; }
+  .big-mean { text-align: center; color: #566573; font-size: 1.05em; }
+  .center { text-align: center; }
+  .speak { border: none; background: #f39c12; color: #fff; border-radius: 50%; width: 46px; height: 46px; font-size: 1.3em; cursor: pointer; }
+  .speak:hover { background: #d68910; }
+  .progress { height: 8px; background: #d5e4f0; border-radius: 4px; margin: 12px 0 18px; overflow: hidden; }
+  .progress div { height: 100%; background: #2980b9; width: 0; transition: width .3s; }
+  .score { text-align: center; color: #7f8c8d; margin-bottom: 6px; }
+  .feedback { min-height: 28px; text-align: center; font-weight: 600; margin-top: 10px; }
+  .feedback.ok { color: #1e8449; }
+  .feedback.no { color: #c0392b; }
+  table.words { width: 100%; border-collapse: collapse; }
+  table.words td { padding: 8px 6px; border-bottom: 1px solid #eef2f5; font-size: 1em; }
+  table.words td.w { font-weight: 600; white-space: nowrap; }
+  table.words td.t { color: #8e44ad; white-space: nowrap; }
+  table.words td.r { color: #566573; }
+  .search { width: 100%; padding: 10px; border: 1px solid #d5dbdb; border-radius: 8px; font-size: 1em; margin-bottom: 10px; }
+  input.answer { width: 100%; padding: 12px; font-size: 1.15em; border: 2px solid #d5dbdb; border-radius: 8px; text-align: center; }
+  input.answer:focus { outline: none; border-color: #2980b9; }
+  input.answer.good { border-color: #1e8449; }
+  input.answer.bad { border-color: #c0392b; }
+  .result-num { font-size: 2.6em; text-align: center; font-weight: 700; margin: 14px 0; }
+  .hint { color: #7f8c8d; font-size: .9em; text-align: center; margin-top: 14px; }
+  .row { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+  .audio-word { font-size: 3.2em; text-align: center; margin: 26px 0; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Тренажёр английских слов</h1>
+  <div class="subtitle">Звук "i" — озвучка и задания</div>
+  <div class="nav" id="nav"></div>
+  <div class="card" id="card"></div>
+</div>
+<script>
+var WORDS = [
+ ["five","/файв/","пять"],
+ ["I","/ай/","я"],
+ ["nine","/найн/","девять"],
+ ["file","/файл/","папка с подшитыми бумагами, подшивка, файл в компьютере; подшить к делу, вложить в папку"],
+ ["find","/файнд/","найти, находить, разыскивать"],
+ ["fine","/файн/","1. превосходный 2. ясный"],
+ ["life","/лайф/","жизнь"],
+ ["line","/лайн/","строка, линия, телефонная линия"],
+ ["live","/лив/","жить"],
+ ["my","/май/","мой, свой"],
+ ["size","/сайз/","размер, величина"],
+ ["slide","/слайд/","слайд"],
+ ["time","/тайм/","1. время 2. раз"],
+ ["buy","/бай/","покупать"],
+ ["bye-bye","/бай-бай/","Всего хорошего! До свидания!"],
+ ["eye","/ай/","глаз"],
+ ["sell","/сэл/","продавать"],
+ ["type","/тайп/","тип, модель; печатать на машинке"],
+ ["film","/филм/","фильм, фото- или кинопленка; снимать (на кинопленку)"],
+ ["in","/ин/","в, во"],
+ ["in time","/ин тайм/","вовремя, своевременно, без опоздания"],
+ ["it","/ит/","1. он, она, оно… 2. это"],
+ ["till","/тил/","до, вплоть до"],
+ ["bill","/бил/","счет, подлежащий оплате"],
+ ["busy","/би́зи/","занятый"],
+ ["easy","/и́зи/","легкий, нетрудный"],
+ ["eleven","/илэ́вн/","одиннадцать"],
+ ["empty","/э́мпти/","пустой"],
+ ["event","/ивэ́нт/","1. событие 2. отдельный вид в программе спортивных соревнований"],
+ ["list","/лист/","список"],
+ ["minute","/ми́нит/","минута"],
+ ["telly","/тэ́ли/","телевизор"],
+ ["tennis","/тэ́нис/","теннис"],
+ ["tin","/тин/","(консервная) банка"],
+ ["visit","/ви́зит/","визит, посещение; посещать, навещать"],
+ ["Miss","/мисс/","мисс, госпожа…"],
+ ["Mrs, Ms","/ми́ссис/","миссис, госпожа…"],
+ ["listen","/лисн/","слушать"],
+ ["little","/литл/","маленький"],
+ ["people","/пипл/","люди, народ"],
+ ["settle","/сэтл/","урегулировать"],
+ ["simple","/симпл/","простой, несложный"],
+ ["fifty","/фи́фти/","пятьдесят"],
+ ["seventy","/сэ́внти/","семьдесят"],
+ ["fifteen","/фи́фтин/","пятнадцать"],
+ ["ninety","/на́йнти/","девяносто"],
+ ["seventeen","/сэ́внтин/","семнадцать"],
+ ["nineteen","/на́йнтин/","девятнадцать"],
+ ["no","/но́у/","нет"],
+ ["boat","/бо́ут/","лодка; судно, пароход"],
+ ["by","/бай/","у, около; к"],
+ ["note","/но́ут/","запись; записка; примечание"],
+ ["notes","/но́утс/","записи, конспект"],
+ ["old","/о́улд/","старый"],
+ ["open","/о́упн/","открывать; открытый, раскрытый"],
+ ["post","/по́уст/","почта; отправить"],
+ ["so","/со́у/","так, такой"],
+ ["soap","/со́уп/","мыло"],
+ ["toast","/то́уст/","1. тост (поджаренный хлеб) 2. тост (в честь кого-л. или чего-л.)"],
+ ["I see","/ай си:/","А, понятно!"],
+ ["Oh","/о́у/","о!, ах!"],
+ ["bottle","/ботл/","бутылка"],
+ ["model","/модл/","модель, образец"],
+ ["stop","/стоп/","останавливать(ся), прекращать(ся)"],
+ ["boss","/бос/","босс, хозяин"],
+ ["nose","/но́уз/","нос"],
+ ["not","/нот/","не"],
+ ["on","/он/","на"],
+ ["he","/хи:/","он…"],
+ ["help","/хэлп/","помогать, помочь"],
+ ["him","/хим/","ему, его…"],
+ ["his","/хиз/","его, свой…"],
+ ["hold","/хо́улд/","держать"],
+ ["hot","/хот/","горячий, жаркий"],
+ ["hotel","/хо́утел/","отель, гостиница"],
+ ["hotel lobby","/хо́утел ло́бби/","вестибюль гостиницы"],
+ ["Hello","/хэло́у/","1. Привет! Здравствуй(те) 2. Алло!"],
+ ["Hi","/хай/","(ам.) фамильярное приветствие"],
+ ["hold on","/хо́улд он/","Пожалуйста, не кладите трубку!"],
+ ["phone","/фо́ун/","телефон; звонить по телефону"],
+ ["photo","/фо́утоу/","фотография"],
+ ["boy","/бой/","мальчик"],
+ ["noise","/нойз/","шум"],
+ ["noisy","/но́йзи/","шумный"],
+ ["toy","/той/","игрушка"],
+ ["finish","/фи́ниш/","кончать, заканчивать, докончить (доесть, дочитать, дописать и т.п.)"],
+ ["Finnish","/фи́ниш/","финский, финский язык"],
+ ["fish","/финн/","рыба"],
+ ["she","/ши:/","она…"],
+ ["Sheffield","/Ше́ффилд/","Шеффилд"],
+ ["shelf","/шеэлф/","полка"],
+ ["ship","/шип/","пароход, корабль"],
+ ["shop","/шоп/","магазин, мастерская, цех"],
+ ["silly","/си́ли/","глупый"],
+ ["be in","/би ин/","быть на месте, у себя (дома, в кабинете и т.п.)"],
+ ["ill","/ил/","болеть, быть больным"],
+ ["pleased","/плизд/","довольный"],
+ ["still","/стил/","все еще, до сих пор"],
+ ["idle","/айдл/","бездельничать, сидеть без дела"],
+ ["slim","/слим/","стройный, тонкий"],
+ ["yet","/йет/","уже (в вопросах); еще, пока (в отрицаниях)"]
+];
+WORDS[26][2] = "одиннадцать";
+
+var VOICE = null;
+function pickVoice(){
+  var vs = window.speechSynthesis.getVoices();
+  VOICE = null;
+  for (var i=0;i<vs.length;i++){ if (vs[i].lang.replace("_","-").toLowerCase().indexOf("en-gb")===0){ VOICE = vs[i]; break; } }
+  if (!VOICE) for (var j=0;j<vs.length;j++){ if (vs[j].lang.toLowerCase().indexOf("en")===0){ VOICE = vs[j]; break; } }
+}
+if ("speechSynthesis" in window){
+  pickVoice();
+  window.speechSynthesis.onvoiceschanged = pickVoice;
+}
+function speak(text){
+  if (!("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  var u = new SpeechSynthesisUtterance(text);
+  if (VOICE) u.voice = VOICE;
+  u.lang = VOICE ? VOICE.lang : "en-GB";
+  u.rate = 0.85;
+  window.speechSynthesis.speak(u);
+}
+
+function shuffle(a){ a = a.slice(); for (var i=a.length-1;i>0;i--){ var j = Math.floor(Math.random()*(i+1)); var t = a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function others(idx, key, n){
+  var pool = [];
+  var seen = {};
+  seen[WORDS[idx][key]] = true;
+  var s = shuffle(WORDS);
+  for (var i=0;i<s.length && pool.length<n;i++){
+    if (!seen[s[i][key]]) { seen[s[i][key]] = true; pool.push(s[i][key]); }
+  }
+  return pool;
+}
+var card = document.getElementById("card");
+var NAV = [
+  ["Учить слова", "study"],
+  ["Слово → перевод", "en2ru"],
+  ["Перевод → слово", "ru2en"],
+  ["Аудирование", "audio"],
+  ["Впиши слово", "type"]
+];
+function showScreen(id){
+  var nb = document.querySelectorAll("#nav button");
+  for (var i=0;i<nb.length;i++) nb[i].className = (NAV[i][1]===id ? "active":"");
+  if (id==="study") renderStudy();
+  else startQuiz(id);
+}
+(function buildNav(){
+  var nav = document.getElementById("nav");
+  for (var i=0;i<NAV.length;i++){
+    (function(name, id){
+      var b = document.createElement("button");
+      b.textContent = name;
+      b.onclick = function(){ showScreen(id); };
+      nav.appendChild(b);
+    })(NAV[i][0], NAV[i][1]);
+  }
+})();
+
+/* ---------- УЧИТЬ СЛОВА ---------- */
+function renderStudy(filter){
+  card.innerHTML = "<p class=\'hint\'>Нажми на 🔊, чтобы услышать слово (лучше в браузере Edge или Chrome).<br>Поиск по списку:</p><input class=\'search\' id=\'searchBox\' placeholder=\'Введите слово или перевод…\'><div id=\'wordList\'></div>";
+  var box = document.getElementById("searchBox");
+  box.value = filter || "";
+  function draw(){
+    var f = box.value.toLowerCase();
+    var rows = "";
+    for (var i=0;i<WORDS.length;i++){
+      var w = WORDS[i];
+      if (f && (w[0].toLowerCase().indexOf(f)<0 && w[2].toLowerCase().indexOf(f)<0)) continue;
+      rows += "<tr><td class=\'w\'>"+w[0]+"</td><td class=\'t\'>"+w[1]+"</td><td class=\'r\'>"+w[2]+"</td><td class=\'center\'><button class=\'speak\' data-i=\'"+i+"\'>🔊</button></td></tr>";
+    }
+    document.getElementById("wordList").innerHTML = "<table class=\'words\'>"+rows+"</table>";
+    var bs = document.querySelectorAll("#wordList .speak");
+    for (var k=0;k<bs.length;k++) bs[k].onclick = function(){ speak(WORDS[this.getAttribute("data-i")][0]); };
+  }
+  box.oninput = draw;
+  draw();
+}
+
+/* ---------- КВИЗЫ ---------- */
+var quiz = null;
+function startQuiz(type){
+  quiz = { type: type, questions: shuffle(WORDS).slice(0,10), idx: 0, score: 0 };
+  showQuestion();
+}
+function showQuestion(){
+  var q = quiz.questions[quiz.idx];
+  var total = quiz.questions.length;
+  var head = "<div class=\'score\'>Слово "+(quiz.idx+1)+" из "+total+" · Правильно: "+quiz.score+"</div><div class=\'progress\'><div style=\'width:"+(quiz.idx/total*100)+"%\'></div></div>";
+  var body = "", feed = "<div class=\'feedback\' id=\'fb\'></div>";
+  if (quiz.type==="en2ru"){
+    body = head + "<div class=\'big-word\'>"+q[0]+"</div><div class=\'big-trans\'>"+q[1]+"</div>" + optionsHTML(q,2,quiz.idx) + feed;
+  } else if (quiz.type==="ru2en"){
+    body = head + "<div class=\'big-mean\' style=\'font-size:1.4em;margin-top:20px\'>"+q[2]+"</div>" + optionsHTML(q,0,quiz.idx) + feed;
+  } else if (quiz.type==="audio"){
+    body = head + "<div class=\'audio-word\' id=\'audioBtn\'>🔊</div><p class=\'hint\'>Нажми, чтобы услышать ещё раз</p>" + optionsHTML(q,2,quiz.idx) + feed;
+  } else if (quiz.type==="type"){
+    body = head + "<div class=\'big-trans\' style=\'margin-top:20px\'>"+q[1]+"</div><div class=\'big-mean\'>"+q[2]+"</div><div class=\'center\' style=\'margin:16px 0\'><button class=\'speak\' id=\'hintSpeak\'>🔊</button></div><input class=\'answer\' id=\'answerInput\' autocomplete=\'off\' placeholder=\'Впиши слово по-английски\'><div class=\'row\' style=\'margin-top:12px\'><button class=\'btn\' id=\'checkBtn\'>Проверить</button><button class=\'btn secondary\' id=\'skipBtn\'>Показать ответ</button></div>" + feed;
+  }
+  card.innerHTML = body;
+  if (quiz.type==="audio"){
+    var ab = document.getElementById("audioBtn");
+    ab.onclick = function(){ speak(q[0]); };
+    speak(q[0]);
+  }
+  if (quiz.type==="type"){
+    document.getElementById("hintSpeak").onclick = function(){ speak(q[0]); };
+    var inp = document.getElementById("answerInput");
+    inp.focus();
+    inp.onkeydown = function(e){ if (e.key==="Enter") document.getElementById("checkBtn").click(); };
+    document.getElementById("checkBtn").onclick = function(){
+      var val = inp.value.trim().toLowerCase().replace(/\s+/g," ");
+      if (!val) return;
+      markType(val===q[0].trim().toLowerCase());
+    };
+    document.getElementById("skipBtn").onclick = function(){ markType(false, true); };
+  }
+}
+function optionsHTML(q, key, qidx){
+  var right = q[key];
+  var opts = shuffle([right].concat(others(qidx, key, 3)));
+  var html = "";
+  for (var i=0;i<opts.length;i++){
+    html += "<button class=\'btn opt\' data-v=\'"+esc(opts[i])+"\'>"+esc(opts[i])+"</button>";
+  }
+  var div = document.createElement("div");
+  card_done = true;
+  setTimeout(function(){
+    var btns = card.querySelectorAll(".btn.opt");
+    for (var k=0;k<btns.length;k++){
+      btns[k].onclick = function(){
+        var ok = this.getAttribute("data-v")===right;
+        var all = card.querySelectorAll(".btn.opt");
+        for (var m=0;m<all.length;m++) all[m].disabled = true;
+        if (ok){ this.className = "btn opt correct"; quiz.score++; }
+        else {
+          this.className = "btn opt wrong";
+          for (var n=0;n<all.length;n++) if (all[n].getAttribute("data-v")===right) all[n].className = "btn opt correct";
+        }
+        afterAnswer(ok);
+      };
+    }
+  }, 0);
+  return "<div>"+html+"</div>";
+}
+function afterAnswer(ok){
+  var fb = document.getElementById("fb");
+  if (fb){ fb.className = "feedback " + (ok?"ok":"no"); fb.textContent = ok ? "Верно! ✔" : "Неверно ✘"; }
+  quiz.idx++;
+  setTimeout(function(){
+    if (quiz.idx < quiz.questions.length) showQuestion();
+    else showResult();
+  }, ok ? 700 : 1400);
+}
+function markType(ok, skipped){
+  var inp = document.getElementById("answerInput");
+  inp.disabled = true;
+  if (ok){ inp.className = "answer good"; quiz.score++; }
+  else { inp.className = "answer bad"; inp.value = quiz.questions[quiz.idx][0]; speak(quiz.questions[quiz.idx][0]); }
+  var fb = document.getElementById("fb");
+  fb.className = "feedback " + (ok?"ok":"no");
+  fb.textContent = skipped ? "Ответ: " + quiz.questions[quiz.idx][0] : (ok ? "Верно! ✔" : "Правильно: " + quiz.questions[quiz.idx][0]);
+  quiz.idx++;
+  setTimeout(function(){
+    if (quiz.idx < quiz.questions.length) showQuestion();
+    else showResult();
+  }, ok ? 700 : 1600);
+}
+function showResult(){
+  var total = quiz.questions.length;
+  var pct = Math.round(quiz.score/total*100);
+  var msg = pct>=90 ? "Отлично! Так держать!" : pct>=70 ? "Хорошо! Ещё чуть-чуть до идеала." : pct>=50 ? "Неплохо, но стоит повторить." : "Повтори слова в разделе «Учить слова» и попробуй снова.";
+  card.innerHTML = "<div class=\'result-num\'>"+quiz.score+" / "+total+"</div><div class=\'center big-mean\'>"+pct+"% правильных ответов</div><div class=\'center\' style=\'margin:12px 0\'>"+msg+"</div><div class=\'row\'><button class=\'btn\' id=\'againBtn\'>Ещё раз</button><button class=\'btn secondary\' id=\'studyBtn\'>К списку слов</button></div>";
+  document.getElementById("againBtn").onclick = function(){ startQuiz(quiz.type); };
+  document.getElementById("studyBtn").onclick = function(){ showScreen("study"); };
+}
+function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
+
+showScreen("study");
+</script>
+</body>
+</html>
