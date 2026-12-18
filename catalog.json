@@ -1,11 +1,151 @@
 {
   "apps": [
     {
+      "id": "advent_calendar",
+      "name": "Адвент-календарь",
+      "description": "Новогодний календарь ожиданий",
+      "type": "html",
+      "url": "https://tarmaran.github.io/alfavit-igra/advent_calendar.html"
+    },
+    {
+      "id": "alfavit_kartochki",
+      "name": "Карточки алфавита",
+      "description": "Изучаем алфавит по карточкам",
+      "type": "html",
+      "url": "https://tarmaran.github.io/alfavit-igra/alfavit_kartochki.html"
+    },
+    {
+      "id": "alphabet_game",
+      "name": "Alphabet Game",
+      "description": "Тренажёр английского алфавита",
+      "type": "html",
+      "url": "https://tarmaran.github.io/alfavit-igra/alphabet_game.html"
+    },
+    {
+      "id": "angliyskiy_schet",
+      "name": "Английский счёт",
+      "description": "Учимся считать по-английски",
+      "type": "html",
+      "url": "https://tarmaran.github.io/alfavit-igra/angliyskiy_schet.html"
+    },
+    {
+      "id": "birthday_zoo_game",
+      "name": "День рождения в зоопарке",
+      "description": "Игра про день рождения и животных",
+      "type": "html",
+      "url": "https://tarmaran.github.io/alfavit-igra/birthday_zoo_game.html"
+    },
+    {
       "id": "bukva_igra",
       "name": "Игра с буквами",
       "description": "Учим буквы",
       "type": "html",
       "url": "https://tarmaran.github.io/alfavit-igra/bukva_igra.html"
+    },
+    {
+      "id": "catch_snowflake",
+      "name": "Ловим снежинки",
+      "description": "Зимняя игра на ловкость",
+      "type": "html",
+      "url": "https://tarmaran.github.io/alfavit-igra/catch_snowflake.html"
+    },
+    {
+      "id": "chasti_rechi",
+      "name": "Части речи",
+      "description": "Тренажёр по частям речи",
+      "type": "html",
+      "url": "https://tarmaran.github.io/alfavit-igra/chasti_rechi.html"
+    },
+    {
+      "id": "chess",
+      "name": "Шахматы",
+      "description": "Игра в шахматы",
+      "type": "html",
+      "url": "https://tarmaran.github.io/alfavit-igra/chess.html"
+    },
+    {
+      "id": "kto_gde_zhivet",
+      "name": "Кто где живёт",
+      "description": "Игра о животных и их домиках",
+      "type": "html",
+      "url": "https://tarmaran.github.io/alfavit-igra/kto_gde_zhivet.html"
+    },
+    {
+      "id": "multiplication_game",
+      "name": "Таблица умножения",
+      "description": "Тренажёр умножения",
+      "type": "html",
+      "url": "https://tarmaran.github.io/alfavit-igra/multiplication_game.html"
+    },
+    {
+      "id": "new_year_post",
+      "name": "Новогоднее письмо",
+      "description": "Письмо Деду Морозу",
+      "type": "html",
+      "url": "https://tarmaran.github.io/alfavit-igra/new_year_post.html"
+    },
+    {
+      "id": "rainbow_family_game",
+      "name": "Радужная семья",
+      "description": "Игра про цвета и семью",
+      "type": "html",
+      "url": "https://tarmaran.github.io/alfavit-igra/rainbow_family_game.html"
+    },
+    {
+      "id": "santa_game",
+      "name": "Игра с Сантой",
+      "description": "Новогодняя игра",
+      "type": "html",
+      "url": "https://tarmaran.github.io/alfavit-igra/santa_game.html"
+    },
+    {
+      "id": "santa_run",
+      "name": "Santa Run",
+      "description": "Бегущий Санта",
+      "type": "html",
+      "url": "https://tarmaran.github.io/alfavit-igra/santa_run.html"
+    },
+    {
+      "id": "sound",
+      "name": "Звук",
+      "description": "Игра со звуками",
+      "type": "html",
+      "url": "https://tarmaran.github.io/alfavit-igra/sound.html"
+    },
+    {
+      "id": "sravnenie_chisel",
+      "name": "Сравнение чисел",
+      "description": "Тренажёр: больше, меньше, равно",
+      "type": "html",
+      "url": "https://tarmaran.github.io/alfavit-igra/sravnenie_chisel.html"
+    },
+    {
+      "id": "trainer",
+      "name": "Тренажёр",
+      "description": "Учебный тренажёр",
+      "type": "html",
+      "url": "https://tarmaran.github.io/alfavit-igra/trainer.html"
+    },
+    {
+      "id": "zhivaya_priroda",
+      "name": "Живая природа",
+      "description": "Игра о живой природе",
+      "type": "html",
+      "url": "https://tarmaran.github.io/alfavit-igra/zhivaya_priroda.html"
+    },
+    {
+      "id": "lexi",
+      "name": "Lexi — словарь",
+      "description": "Словарь с транскрипциями и озвучкой (APK)",
+      "type": "apk",
+      "url": "https://tarmaran.github.io/alfavit-igra/lexi.apk"
+    },
+    {
+      "id": "skleroznik",
+      "name": "Склерозник",
+      "description": "Игра-приложение (APK)",
+      "type": "apk",
+      "url": "https://tarmaran.github.io/alfavit-igra/skleroznik.apk"
     }
   ]
 }
