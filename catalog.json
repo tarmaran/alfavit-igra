@@ -2,126 +2,126 @@
   "apps": [
     {
       "id": "sounds",
-      "name": "Транскрипции",
+      "name": "Transcriptions",
       "description": "Игра про транскрипцию со звуками",
       "type": "html",
       "url": "https://tarmaran.github.io/alfavit-igra/sounds.html"
     },
     {
       "id": "sravnenie_chisel",
-      "name": "Сравнение чисел",
+      "name": "Numbers Comparison",
       "description": "Тренажёр: больше, меньше, равно",
       "type": "html",
       "url": "https://tarmaran.github.io/alfavit-igra/sravnenie_chisel.html"
     },
     {
       "id": "trainer",
-      "name": "Тренажёр",
+      "name": "Trainer",
       "description": "Учебный тренажёр",
       "type": "html",
       "url": "https://tarmaran.github.io/alfavit-igra/trainer.html"
     },
     {
       "id": "zhivaya_priroda",
-      "name": "Живая природа",
+      "name": "Living Nature",
       "description": "Игра про живую природу",
       "type": "html",
       "url": "https://tarmaran.github.io/alfavit-igra/zhivaya_priroda.html"
     },
     {
       "id": "advent_calendar",
-      "name": "Адвент-календарь",
+      "name": "Advent Calendar",
       "description": "Календарь с заданиями",
       "type": "html",
       "url": "https://tarmaran.github.io/alfavit-igra/advent_calendar.html"
     },
     {
       "id": "alfavit_kartochki",
-      "name": "Алфавит-карточки",
+      "name": "Alphabet Cards",
       "description": "Карточки с буквами алфавита",
       "type": "html",
       "url": "https://tarmaran.github.io/alfavit-igra/alfavit_kartochki.html"
     },
     {
       "id": "alphabet_game",
-      "name": "Алфавит",
+      "name": "Alphabet",
       "description": "Игра про алфавит",
       "type": "html",
       "url": "https://tarmaran.github.io/alfavit-igra/alphabet_game.html"
     },
     {
       "id": "angliyskiy_schet",
-      "name": "Английский счёт",
+      "name": "English Counting",
       "description": "Учимся считать по-английски",
       "type": "html",
       "url": "https://tarmaran.github.io/alfavit-igra/angliyskiy_schet.html"
     },
     {
       "id": "birthday_zoo_game",
-      "name": "День рождения в зоопарке",
+      "name": "Zoo Birthday",
       "description": "Игра про день рождения в зоопарке",
       "type": "html",
       "url": "https://tarmaran.github.io/alfavit-igra/birthday_zoo_game.html"
     },
     {
       "id": "bukva_igra",
-      "name": "Игра с буквами",
+      "name": "Letter Game",
       "description": "Учим буквы играя",
       "type": "html",
       "url": "https://tarmaran.github.io/alfavit-igra/bukva_igra.html"
     },
     {
       "id": "catch_snowflake",
-      "name": "Поймай снежинку",
+      "name": "Catch the Snowflake",
       "description": "Ловим снежинки",
       "type": "html",
       "url": "https://tarmaran.github.io/alfavit-igra/catch_snowflake.html"
     },
     {
       "id": "chasti_rechi",
-      "name": "Части речи",
+      "name": "Parts of Speech",
       "description": "Тренажёр по частям речи",
       "type": "html",
       "url": "https://tarmaran.github.io/alfavit-igra/chasti_rechi.html"
     },
     {
       "id": "chess",
-      "name": "Шахматы",
+      "name": "Chess",
       "description": "Играем в шахматы",
       "type": "html",
       "url": "https://tarmaran.github.io/alfavit-igra/chess.html"
     },
     {
       "id": "kito_gde_zhivet",
-      "name": "Кито: где живёт",
+      "name": "Kito: Where Animals Live",
       "description": "Игра о местах обитания животных",
       "type": "html",
       "url": "https://tarmaran.github.io/alfavit-igra/kito_gde_zhivet.html"
     },
     {
       "id": "multiplication_game",
-      "name": "Таблица умножения",
+      "name": "Multiplication",
       "description": "Тренажёр таблицы умножения",
       "type": "html",
       "url": "https://tarmaran.github.io/alfavit-igra/multiplication_game.html"
     },
     {
       "id": "new_year_post",
-      "name": "Новогоднее письмо",
+      "name": "Letter to Santa",
       "description": "Письмо Деду Морозу",
       "type": "html",
       "url": "https://tarmaran.github.io/alfavit-igra/new_year_post.html"
     },
     {
       "id": "rainbow_family_game",
-      "name": "Радужная семья",
+      "name": "Rainbow Family",
       "description": "Игра про цвета и семью",
       "type": "html",
       "url": "https://tarmaran.github.io/alfavit-igra/rainbow_family_game.html"
     },
     {
       "id": "santa_game",
-      "name": "Игра Санты",
+      "name": "Santa Game",
       "description": "Новогодняя игра",
       "type": "html",
       "url": "https://tarmaran.github.io/alfavit-igra/santa_game.html"
@@ -135,14 +135,14 @@
     },
     {
       "id": "lexi",
-      "name": "Словарь Lexi",
+      "name": "Lexi Dictionary",
       "description": "Словарь с транскрипциями и озвучкой",
       "type": "apk",
       "url": "https://github.com/tarmaran/alfavit-igra/raw/main/lexi.apk"
     },
     {
       "id": "skleroznika",
-      "name": "Склерозник",
+      "name": "Memory Trainer",
       "description": "Тренажёр памяти",
       "type": "apk",
       "url": "https://github.com/tarmaran/alfavit-igra/raw/main/skleroznika.apk"
