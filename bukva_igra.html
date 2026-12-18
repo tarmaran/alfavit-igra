@@ -3,162 +3,192 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Какая это буква? — Английский алфавит</title>
+<title>Назови букву</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body {
     font-family: 'Segoe UI', Arial, sans-serif;
     min-height: 100vh;
-    background: linear-gradient(135deg, #74ebd5 0%, #ACB6E5 100%);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
+    background: linear-gradient(135deg, #4ecdc4, #6c8dff);
+    padding: 20px;
     user-select: none;
   }
-  h1 {
-    color: #2d3a5c;
-    font-size: 28px;
-    margin-bottom: 12px;
-    text-align: center;
-  }
-  .progress {
-    color: #2d3a5c;
+  h1 { color: #1f2a4d; font-size: 32px; margin-bottom: 14px; text-align: center; }
+  .counter {
+    background: rgba(255,255,255,0.85);
+    color: #1f2a4d;
+    padding: 8px 20px;
+    border-radius: 20px;
     font-size: 18px;
     font-weight: 600;
-    background: rgba(255,255,255,0.6);
-    padding: 6px 18px;
-    border-radius: 20px;
     margin-bottom: 24px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
   }
   .card {
-    width: min(70vw, 340px);
+    width: min(320px, 80vw);
     aspect-ratio: 1;
     background: #fff;
-    border-radius: 28px;
-    box-shadow: 0 12px 40px rgba(0,0,0,0.18);
+    border-radius: 24px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.18);
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: transform 0.15s;
+    transition: transform 0.15s ease;
   }
   .card:active { transform: scale(0.96); }
-  .card.pop { animation: pop 0.35s ease; }
-  @keyframes pop {
-    0%   { transform: scale(0.6); opacity: 0.2; }
-    60%  { transform: scale(1.08); opacity: 1; }
-    100% { transform: scale(1); }
-  }
-  .letter {
-    font-size: min(26vw, 150px);
+  .letter-upper {
+    font-size: 140px;
     font-weight: 800;
-    color: #2d3a5c;
-    text-align: center;
-    line-height: 1.15;
+    color: #1f2a4d;
+    line-height: 1;
   }
-  .letter small {
-    display: block;
-    font-size: 0.45em;
-    color: #7a86a8;
-  }
-  .hint {
-    margin-top: 22px;
-    color: #2d3a5c;
-    font-size: 17px;
-    opacity: 0.8;
-    text-align: center;
-  }
-  .done {
-    color: #1b7a4a;
-    font-size: 22px;
+  .letter-lower {
+    font-size: 60px;
     font-weight: 700;
-    margin-bottom: 8px;
+    color: #7a86b8;
+    margin-top: 8px;
   }
-  .btn {
-    margin-top: 26px;
-    background: #2d3a5c;
-    color: #fff;
+  .hint { margin-top: 24px; color: #2c3e5d; font-size: 18px; text-align: center; }
+  .buttons { margin-top: 24px; display: flex; gap: 14px; }
+  button.nav {
+    padding: 12px 26px;
     border: none;
-    font-size: 18px;
-    padding: 14px 36px;
     border-radius: 14px;
+    background: rgba(255,255,255,0.9);
+    color: #1f2a4d;
+    font-size: 18px;
+    font-weight: 600;
     cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
   }
-  .btn:hover { background: #3d4f7c; }
-  .btn:active { transform: scale(0.97); }
-  .hidden { display: none; }
+  button.nav:active { transform: scale(0.96); }
 </style>
 </head>
 <body>
   <h1>Какая это буква?</h1>
-  <div class="progress" id="progress">Буква 1 из 26</div>
-  <div class="card" id="card" onclick="nextLetter()">
-    <div class="letter" id="letter">A <small>a</small></div>
+  <div class="counter" id="counter">Буква 1 из 26</div>
+  <div class="card" id="card">
+    <div class="letter-upper" id="upper">A</div>
+    <div class="letter-lower" id="lower">a</div>
   </div>
-  <div class="hint" id="hint">Назови букву вслух и нажми на карточку 👇</div>
-  <button class="btn hidden" id="restart" onclick="restart()">Начать заново</button>
+  <div class="hint" id="hint">Назови букву вслух и нажми на карточку 👆</div>
+  <div class="buttons">
+    <button class="nav" id="prev">← Назад</button>
+    <button class="nav" id="next">Вперёд →</button>
+  </div>
 
 <script>
-  const UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
-  const LOWER = "abcdefghijklmnopqrstuvwxyz".split("");
-  let order = [];
-  let i = 0;
+(function () {
+  'use strict';
 
-  function shuffle(arr) {
-    const a = arr.slice();
-    for (let j = a.length - 1; j > 0; j--) {
-      const k = Math.floor(Math.random() * (j + 1));
-      [a[j], a[k]] = [a[k], a[j]];
+  // Прописная и строчная буква английского алфавита
+  var letters = [
+    ['A','a'], ['B','b'], ['C','c'], ['D','d'], ['E','e'], ['F','f'],
+    ['G','g'], ['H','h'], ['I','i'], ['J','j'], ['K','k'], ['L','l'],
+    ['M','m'], ['N','n'], ['O','o'], ['P','p'], ['Q','q'], ['R','r'],
+    ['S','s'], ['T','t'], ['U','u'], ['V','v'], ['W','w'], ['X','x'],
+    ['Y','y'], ['Z','z']
+  ];
+  var index = 0;
+  var audioCtx = null;
+
+  var card    = document.getElementById('card');
+  var upper   = document.getElementById('upper');
+  var lower   = document.getElementById('lower');
+  var counter = document.getElementById('counter');
+  var prevBtn = document.getElementById('prev');
+  var nextBtn = document.getElementById('next');
+
+  function ensureAudioContext() {
+    if (!audioCtx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
     }
-    return a;
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
   }
 
-  function show(idx) {
-    const card = document.getElementById("card");
-    const el = document.getElementById("letter");
-    const up = order[idx][0], low = order[idx][1];
-    el.innerHTML = up + " <small>" + low + "</small>";
-    card.classList.remove("pop");
-    void card.offsetWidth; // перезапуск анимации
-    card.classList.add("pop");
-    document.getElementById("progress").textContent =
-      "Буква " + (idx + 1) + " из 26";
+  // Запасной сигнал, если синтез речи недоступен
+  function beep(freq, duration) {
+    ensureAudioContext();
+    if (!audioCtx) return;
+    var osc = audioCtx.createOscillator();
+    var gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.frequency.value = freq;
+    osc.type = 'sine';
+    gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
   }
 
-  function nextLetter() {
-    i++;
-    if (i < order.length) {
-      show(i);
-    } else {
-      finish();
-    }
+  // Озвучка самой английской буквы: голос произнесёт её название ("эй", "би", "си")
+  function sayLetter(letter) {
+    var spoken = false;
+    try {
+      if ('speechSynthesis' in window) {
+        speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(letter);
+        u.lang = 'en-GB';
+        u.rate = 0.9;
+        u.pitch = 1.15; // чуть выше — голос звучит женственнее, где система позволяет
+        var voices = speechSynthesis.getVoices();
+        var chosen = null;
+        for (var i = 0; i < voices.length; i++) {
+          if (/en[-_]GB/i.test(voices[i].lang)) { chosen = voices[i]; break; }
+        }
+        if (!chosen) {
+          for (var j = 0; j < voices.length; j++) {
+            if (/^en/i.test(voices[j].lang)) { chosen = voices[j]; break; }
+          }
+        }
+        if (chosen) u.voice = chosen;
+        speechSynthesis.speak(u);
+        spoken = true;
+      }
+    } catch (e) { spoken = false; }
+    if (!spoken) beep(520, 0.25); // если говорить нечем — хотя бы сигнал
   }
 
-  function finish() {
-    document.getElementById("card").classList.add("hidden");
-    document.getElementById("progress").textContent = "Все 26 букв!";
-    document.getElementById("hint").innerHTML =
-      '<span class="done">Молодец! Алфавит пройден 🎉</span><br>' +
-      'Нажми кнопку, чтобы начать заново.';
-    document.getElementById("restart").classList.remove("hidden");
+  function render() {
+    var item = letters[index];
+    upper.textContent = item[0];
+    lower.textContent = item[1];
+    counter.textContent = 'Буква ' + (index + 1) + ' из ' + letters.length;
   }
 
-  function restart() {
-    order = shuffle(UPPER.map((u, k) => [u, LOWER[k]]));
-    i = 0;
-    document.getElementById("card").classList.remove("hidden");
-    document.getElementById("restart").classList.add("hidden");
-    document.getElementById("hint").textContent =
-      "Назови букву вслух и нажми на карточку 👇";
-    show(0);
+  card.addEventListener('click', function () {
+    ensureAudioContext();
+    sayLetter(letters[index][0]);
+    index = (index + 1) % letters.length;
+    setTimeout(render, 600);
+  });
+
+  prevBtn.addEventListener('click', function () {
+    index = (index - 1 + letters.length) % letters.length;
+    render();
+  });
+
+  nextBtn.addEventListener('click', function () {
+    index = (index + 1) % letters.length;
+    render();
+  });
+
+  // Прогрев синтеза голосов: список голосов приходит не сразу
+  if ('speechSynthesis' in window) {
+    speechSynthesis.getVoices();
+    speechSynthesis.onvoiceschanged = function () { speechSynthesis.getVoices(); };
   }
 
-  // Пишем буквы по порядку, чтобы показывать по одной
-  order = UPPER.map((u, k) => [u, LOWER[k]]).slice(0, 1);
-  // первый запуск — случайная первая буква не важна, начинаем с A по порядку шафла
-  order = shuffle(UPPER.map((u, k) => [u, LOWER[k]]));
-  show(0);
+  render();
+})();
 </script>
 </body>
 </html>
