@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-store">
+<title>Тренажёр: упр. 1, стр. 44 — 2 класс (Spotlight)</title>
+<style>
+  body { margin:0; background:#EAF1F8; color:#222; font-family:sans-serif;
+         display:flex; flex-direction:column; align-items:center; min-height:100vh; }
+  h1 { color:#1B5E9E; margin:18px 0 4px; font-size:26px; }
+  .sub { color:#777; margin:0 0 14px; font-size:13px; }
+  .note { background:#FFF3D6; color:#8A6D1A; border-radius:10px; padding:8px 12px;
+          font-size:12px; max-width:700px; margin:0 12px 10px; text-align:center; }
+  .tabs { display:flex; gap:8px; flex-wrap:wrap; justify-content:center;
+          margin-bottom:16px; padding:0 10px; }
+  .tab { background:#D6E6F5; color:#1B5E9E; border:none; border-radius:22px;
+         font-size:15px; padding:9px 18px; font-weight:bold; }
+  .tab.active { background:#1B6CB5; color:#fff; }
+  .card { background:#fff; border-radius:18px; padding:18px 16px;
+          box-shadow:0 2px 10px rgba(0,0,0,0.08);
+          max-width:720px; width:calc(100% - 24px); margin-bottom:32px;
+          box-sizing:border-box; }
+  .hint { color:#555; font-size:13px; text-align:center; margin:2px 0 10px; }
+  .search { width:100%; box-sizing:border-box; border:1px solid #B9CBE0;
+            border-radius:10px; padding:12px 14px; font-size:16px;
+            color:#333; margin-bottom:4px; }
+  .row { display:grid; grid-template-columns:110px 100px 1fr 44px; gap:8px;
+         align-items:center; border-bottom:1px solid #ECEFF3; padding:12px 4px; }
+  .row .en { font-size:17px; font-weight:bold; color:#222; }
+  .row .tr { color:#8E44AD; font-size:15px; }
+  .row .ru { color:#444; font-size:15px; }
+  .spk { width:44px; height:44px; border-radius:50%; border:none;
+         background:#F5A623; font-size:20px; flex-shrink:0; }
+  .spk:active { background:#FFC14D; }
+  .center { text-align:center; }
+  .enbig { font-size:38px; font-weight:bold; color:#1B5E9E; }
+  .trbig { font-size:18px; color:#8E44AD; margin-top:4px; }
+  .rubig { font-size:17px; color:#333; margin-top:10px; line-height:1.45; }
+  .btnrow { display:flex; gap:10px; justify-content:center; margin-top:18px; }
+  .btn { background:#1B6CB5; border:none; color:#fff; font-weight:bold;
+         font-size:16px; padding:12px 22px; border-radius:12px; }
+  .btn.gold { background:#F5A623; color:#fff; }
+  .btn:active { filter:brightness(1.15); }
+  .opts { display:flex; flex-direction:column; gap:10px; margin-top:14px; }
+  .opt { background:#D6E6F5; border:none; color:#1B5E9E; font-size:17px;
+         font-weight:bold; padding:14px; border-radius:12px; text-align:center; }
+  .opt:active { background:#1B6CB5; color:#fff; }
+  .fb { font-size:15px; margin-top:12px; min-height:22px; text-align:center; }
+  .fb.ok { color:#1E8E4E; }
+  .fb.err { color:#C43E3E; }
+  .score { color:#F5A623; font-size:14px; margin-top:8px; text-align:center; }
+  input[type=text].typein { background:#fff; border:2px solid #1B6CB5;
+        border-radius:10px; color:#222; font-size:20px; padding:12px;
+        width:240px; text-align:center; }
+</style>
+</head>
+<body>
+<h1>It's Windy!</h1>
+<p class="sub">2 класс · Spotlight · упр. 1, стр. 44 · 9 слов</p>
+<div class="note">i после w = и: windy — уи́нди. old = оул: cold — ко́улд. ck = к: socks — со́кс. ee = и:: jeans — джи́:нз. ir = ё: skirt — скё́т, T-shirt — ти́:шё:т. s немая в island — а́йлэнд. g перед i = дж: magic — мэ́джик.</div>
+<div class="tabs" id="tabs"></div>
+<div class="card" id="card"></div>
+
+<script>
+// ==== СЛОВА: [английский, транскрипция, перевод] ====
+var WORDS = [
+["windy","уи́нди","ветрено"],
+["cold","ко́улд","холодно"],
+["socks","со́кс","носки"],
+["jeans","джи́:нз","джинсы"],
+["T-shirt","ти́:шё:т","футболка"],
+["shoes","шу́:з","туфли"],
+["skirt","скё́т","юбка"],
+["island","а́йлэнд","остров"],
+["magic","мэ́джик","волшебный"]
+].map(function(w){ return { en:w[0], tr:w[1], ru:w[2], say:w[0] }; });
+
+var N_QUEST = 10; // вопросов в одной сессии
+
+function speak(text) {
+  if (!text) return;
+  if (window.MAVTTS && window.MAVTTS.postMessage) {
+    window.MAVTTS.postMessage(text);
+    return;
+  }
+  if (window.speechSynthesis) {
+    speechSynthesis.cancel(); // остановить предыдущую озвучку
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-GB'; u.pitch = 1.3; u.rate = 0.8;
+    speechSynthesis.speak(u);
+  }
+}
+
+function rnd(n) { return Math.floor(Math.random() * n); }
+function pick3(w) {
+  var idx = [];
+  while (idx.length < 2) {
+    var i = rnd(WORDS.length);
+    if (WORDS[i].en !== w.en && idx.indexOf(i) < 0) idx.push(i);
+  }
+  return [w].concat(idx.map(function(i){ return WORDS[i]; }))
+            .sort(function(){ return Math.random() - 0.5; });
+}
+function norm(s) {
+  return s.toLowerCase()
+          .replace(/\(.*?\)/g,' ')
+          .replace(/['’]/g,'')
+          .replace(/[-–]/g,' ')
+          .replace(/,/g,' ')
+          .replace(/\s+/g,' ')
+          .trim();
+}
+
+var TABS = [
+  { name:'Учить слова',      fn:'study()' },
+  { name:'Слово → перевод',  fn:'quizEnRu()' },
+  { name:'Перевод → слово',  fn:'quizRuEn()' },
+  { name:'Аудирование',      fn:'quizAudio()' },
+  { name:'Впиши слово',      fn:'quizType()' }
+];
+var curTab = 0;
+
+function drawTabs() {
+  document.getElementById('tabs').innerHTML = TABS.map(function(t, i) {
+    return '<button class="tab' + (i === curTab ? ' active' : '') +
+           '" onclick="' + t.fn + '">' + t.name + '</button>';
+  }).join('');
+}
+
+// ===== ЭКРАН РЕЗУЛЬТАТА =====
+function showResult() {
+  drawTabs();
+  document.getElementById('card').innerHTML =
+    '<div class="center">' +
+    '<p class="hint">Сессия завершена!</p>' +
+    '<div class="enbig">' + q.score + ' из ' + q.total + '</div>' +
+    '<div class="rubig">правильных ответов</div>' +
+    '<div class="btnrow">' +
+    '<button class="btn" onclick="home()">К упражнениям</button>' +
+    '<button class="btn gold" onclick="' + q.restart + '()">Ещё раз</button>' +
+    '</div></div>';
+}
+
+// ===== ГЛАВНОЕ МЕНЮ УПРАЖНЕНИЙ =====
+function home() {
+  curTab = -1; drawTabs();
+  document.getElementById('card').innerHTML =
+    '<div class="center">' +
+    '<p class="hint">Выбери упражнение на вкладках выше.<br>' +
+    'В каждой сессии ' + N_QUEST + ' вопросов.</p></div>';
+}
+
+// ===== УЧИТЬ СЛОВА =====
+var searchQ = '';
+function study() {
+  curTab = 0; drawTabs();
+  var card = document.getElementById('card');
+  if (!document.getElementById('q')) {
+    card.innerHTML =
+      '<p class="hint">Нажми на 🔊, чтобы услышать слово.<br>Поиск по списку:</p>' +
+      '<input class="search" id="q" placeholder="Введите слово или перевод...">' +
+      '<div id="list"></div>';
+    document.getElementById('q').addEventListener('input', function() {
+      searchQ = this.value;
+      drawList();
+      this.focus();
+      this.setSelectionRange(this.value.length, this.value.length);
+    });
+  }
+  drawList();
+}
+function drawList() {
+  var list = WORDS.filter(function(w) {
+    return w.en.toLowerCase().indexOf(searchQ.toLowerCase()) >= 0 ||
+           w.ru.toLowerCase().indexOf(searchQ.toLowerCase()) >= 0;
+  });
+  document.getElementById('list').innerHTML =
+    list.map(function(w) {
+      return '<div class="row">' +
+        '<div class="en">' + w.en + '</div>' +
+        '<div class="tr">/' + w.tr + '/</div>' +
+        '<div class="ru">' + w.ru + '</div>' +
+        '<button class="spk" onclick="speak(WORDS[' + WORDS.indexOf(w) +
+        '].say)">🔊</button></div>';
+    }).join('') || '<p class="hint">Ничего не найдено</p>';
+}
+
+// ===== СЛОВО → ПЕРЕВОД и ПЕРЕВОД → СЛОВО =====
+var q = null;
+function quizEnRu() { startChoice('en', 'quizEnRu'); }
+function quizRuEn() { startChoice('ru', 'quizRuEn'); }
+function startChoice(dir, restart) {
+  curTab = (dir === 'en') ? 1 : 2; drawTabs();
+  q = { dir: dir, restart: restart,
+        w: WORDS[rnd(WORDS.length)], score: 0, total: 0 };
+  drawChoice();
+}
+function drawChoice() {
+  var w = q.w;
+  var opts = pick3(w);
+  var askHtml, optText;
+  if (q.dir === 'en') {
+    askHtml = '<p class="hint">Как переводится?</p><div class="center">' +
+      '<div class="enbig">' + w.en + '</div>' +
+      '<div class="trbig">/' + w.tr + '/</div></div>';
+    optText = function(o){ return o.ru; };
+  } else {
+    askHtml = '<p class="hint">Как это по-английски?</p>' +
+      '<div class="center"><div class="rubig">' + w.ru + '</div></div>';
+    optText = function(o){ return o.en; };
+  }
+  document.getElementById('card').innerHTML =
+    '<div class="center">' +
+    '<button class="spk" onclick="speak(WORDS[' + WORDS.indexOf(w) +
+      '].say)" style="margin-bottom:8px">🔊</button></div>' +
+    askHtml + '<div class="opts">' +
+    opts.map(function(o){
+      return '<button class="opt" onclick="answer(\'' +
+        o.en.replace(/'/g,"\\'") + '\')">' + optText(o) + '</button>';
+    }).join('') + '</div>' +
+    '<div class="fb" id="fb"></div>' +
+    '<div class="score">Правильно: ' + q.score + ' из ' + q.total + '</div>';
+}
+function answer(en) {
+  q.total++;
+  if (en === q.w.en) {
+    q.score++;
+    speak(q.w.say);
+    setFb('ok', 'Верно!');
+    setTimeout(nextChoice, 1100);
+  } else {
+    speak(q.w.say);
+    setFb('err', 'Правильно: ' + q.w.en + ' — ' + q.w.ru);
+    setTimeout(nextChoice, 1900);
+  }
+}
+function setFb(cls, text) {
+  var f = document.getElementById('fb');
+  f.className = 'fb ' + cls;
+  f.textContent = text;
+  var s = document.querySelector('.score');
+  if (s) s.textContent = 'Правильно: ' + q.score + ' из ' + q.total;
+}
+function nextChoice() {
+  if (q.total >= N_QUEST) { showResult(); return; }
+  q.w = WORDS[rnd(WORDS.length)];
+  drawChoice();
+}
+
+// ===== АУДИРОВАНИЕ =====
+function quizAudio() {
+  curTab = 3; drawTabs();
+  q = { restart: 'quizAudio',
+        w: WORDS[rnd(WORDS.length)], score: 0, total: 0 };
+  drawAudio();
+}
+function drawAudio() {
+  var opts = pick3(q.w);
+  document.getElementById('card').innerHTML =
+    '<p class="hint">Слушай и выбери слово</p>' +
+    '<div class="center"><button class="spk" onclick="speak(WORDS[' +
+      WORDS.indexOf(q.w) + '].say)" style="width:56px;height:56px">🔊</button></div>' +
+    '<div class="opts">' +
+    opts.map(function(o){
+      return '<button class="opt" onclick="answerAudio(\'' +
+        o.en.replace(/'/g,"\\'") + '\')">' + o.en + '</button>';
+    }).join('') + '</div>' +
+    '<div class="fb" id="fb"></div>' +
+    '<div class="score">Правильно: ' + q.score + ' из ' + q.total + '</div>';
+  setTimeout(function(){ speak(q.w.say); }, 600);
+}
+function answerAudio(en) {
+  q.total++;
+  if (en === q.w.en) {
+    q.score++;
+    setFb('ok', 'Верно! ' + q.w.en + ' — ' + q.w.ru);
+    setTimeout(nextAudio, 1300);
+  } else {
+    setFb('err', 'Это ' + q.w.en + ' — ' + q.w.ru);
+    setTimeout(nextAudio, 2000);
+  }
+}
+function nextAudio() {
+  if (q.total >= N_QUEST) { showResult(); return; }
+  q.w = WORDS[rnd(WORDS.length)];
+  drawAudio();
+}
+
+// ===== ВПИШИ СЛОВО =====
+function quizType() {
+  curTab = 4; drawTabs();
+  q = { restart: 'quizType',
+        w: WORDS[rnd(WORDS.length)], score: 0, total: 0 };
+  drawType();
+}
+function drawType() {
+  document.getElementById('card').innerHTML =
+    '<p class="hint">Слушай и напиши по-английски</p>' +
+    '<div class="center"><button class="spk" onclick="speak(WORDS[' +
+      WORDS.indexOf(q.w) + '].say)" style="width:56px;height:56px">🔊</button></div>' +
+    '<div class="center" style="margin-top:14px">' +
+    '<input type="text" class="typein" id="inp" autocomplete="off" ' +
+    'onkeydown="if(event.key===\'Enter\')checkType()"></div>' +
+    '<div class="btnrow"><button class="btn" onclick="checkType()">Проверить</button></div>' +
+    '<div class="fb" id="fb"></div>' +
+    '<div class="score">Правильно: ' + q.score + ' из ' + q.total + '</div>';
+  setTimeout(function(){ speak(q.w.say); }, 600);
+  setTimeout(function(){ document.getElementById('inp').focus(); }, 100);
+}
+function checkType() {
+  var val = norm(document.getElementById('inp').value);
+  if (!val) return;
+  q.total++;
+  if (val === norm(q.w.en)) {
+    q.score++;
+    setFb('ok', 'Верно! ' + q.w.en + ' — ' + q.w.ru);
+    setTimeout(nextType, 1100);
+  } else {
+    setFb('err', 'Правильно: ' + q.w.en + ' (/' + q.w.tr + '/)');
+    setTimeout(nextType, 2200);
+  }
+}
+function nextType() {
+  if (q.total >= N_QUEST) { showResult(); return; }
+  q.w = WORDS[rnd(WORDS.length)];
+  drawType();
+}
+
+home();
+</script>
+</body>
+</html>
