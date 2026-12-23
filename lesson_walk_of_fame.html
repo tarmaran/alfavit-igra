@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Module 4 · 7a — Walk of Fame</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #1a1a2e; color: #333; line-height: 1.55; }
+  .page { max-width: 860px; margin: 0 auto; padding: 12px; }
+  .hero { background: linear-gradient(135deg, #16213e, #0f3460); color: #fff; border-radius: 16px; padding: 24px 18px; text-align: center; margin-bottom: 14px; }
+  .hero h1 { font-size: 1.7em; margin-bottom: 4px; }
+  .hero .sub { color: #ffd166; font-size: 1.05em; }
+  .card { background: #fff; border-radius: 14px; padding: 18px 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+  h2 { color: #0f3460; font-size: 1.25em; margin: 0 0 10px; border-bottom: 3px solid #ffd166; padding-bottom: 6px; }
+  h3 { color: #e94560; font-size: 1.05em; margin: 14px 0 8px; }
+  p, li { font-size: 1em; }
+  .muted { color: #777; font-size: .92em; }
+  .en { font-weight: 600; color: #16213e; }
+  .ru { color: #666; }
+  button { cursor: pointer; border: none; border-radius: 10px; font-size: 1em; padding: 8px 14px; margin: 3px 4px 3px 0; background: #0f3460; color: #fff; transition: .15s; }
+  button:hover { filter: brightness(1.15); }
+  .snd { background: #ffd166; color: #16213e; padding: 4px 9px; border-radius: 8px; }
+  .ok { background: #2e9e5b; }
+  .warn { background: #e94560; }
+  .opt { background: #eef3f8; color: #16213e; border: 2px solid #dfe8f0; display: inline-block; }
+  .opt.right { background: #d9f4e3; border-color: #2e9e5b; }
+  .opt.wrong { background: #fde2e2; border-color: #e94560; }
+  .row { margin: 8px 0; }
+  .ex-box { background: #f4f8fb; border-left: 5px solid #ffd166; border-radius: 8px; padding: 10px 12px; margin: 10px 0; }
+  .answer-hidden { display: none; color: #2e9e5b; font-weight: 600; }
+  input[type=text] { padding: 7px 9px; border: 2px solid #cfd8e3; border-radius: 8px; font-size: 1em; width: 190px; }
+  input.ok { border-color: #2e9e5b; background: #eafaf0; }
+  input.wrong { border-color: #e94560; background: #fdecec; }
+  .hw { background: linear-gradient(135deg,#fff8e6,#fff1d6); border: 2px dashed #f4a940; }
+  .tag { display:inline-block; background:#16213e; color:#ffd166; border-radius: 20px; padding: 2px 12px; font-size: .8em; margin-bottom: 6px; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0; }
+  td, th { border: 1px solid #dfe8f0; padding: 7px 9px; text-align: left; }
+  th { background: #0f3460; color: #fff; }
+  footer { color: #aaa; text-align: center; font-size: .82em; padding: 10px 0 24px; }
+</style>
+</head>
+<body>
+<div class="page">
+
+<div class="hero">
+  <div class="tag">Spotlight · Module 4 · Урок 7a</div>
+  <h1>⭐ Walk of Fame</h1>
+  <div class="sub">Знаменитости · Как сказать «умнее» и «самый умный»</div>
+  <div class="sub" style="margin-top:6px">🔊 Нажимай на кнопки — слушай и повторяй вслух</div>
+</div>
+
+<!-- ============ VOCABULARY ============ -->
+<div class="card">
+  <h2>📖 Vocabulary: Celebrities (упр. 1)</h2>
+  <p>Послушай каждое слово и повтори вслух. Потом попробуй сказать про звезду: <span class="en">Jennifer Lawrence is a beautiful actress.</span> <button class="snd" data-t="Jennifer Lawrence is a beautiful actress.">🔊</button> <button class="snd" data-t="Steven Spielberg is a successful film director.">🔊</button></p>
+  <div class="ex-box"><b>Перевод:</b> Дженнифер Лоуренс — красивая актриса. Стивен Спилберг — успешный кинорежиссёр.</div>
+  <div id="vocabList"></div>
+  <p>
+    <button onclick="toggleTrans()">🙈 Спрятать / 👀 показать перевод</button>
+    <button class="ok" onclick="vocabQuiz()">🎤 Проверь себя</button>
+  </p>
+  <p class="muted" id="vocabQuizOut">Нажми «Проверь себя» — прозвучит случайное слово, вспомни перевод.</p>
+  <h3>b) Name some famous people in Russia</h3>
+  <p class="muted">Вопросы для разговора в паре: <span class="en">Who is famous in Russia? What is he/she famous for?</span>
+  <button class="snd" data-t="Name some famous people in Russia. What are they famous for?">🔊</button></p>
+  <div class="ex-box"><b>Примеры:</b> <span class="en">Evgeni Plushenko is a famous figure skater. He is famous for skating.</span> <button class="snd" data-t="Evgeni Plushenko is a famous figure skater. He is famous for skating.">🔊</button> · <span class="en">Yuri Gagarin is a well-known cosmonaut. He is famous for being the first man in space.</span> <button class="snd" data-t="Yuri Gagarin is a well-known cosmonaut. He is famous for being the first man in space.">🔊</button></div>
+</div>
+
+<!-- ============ QUIZ ============ -->
+<div class="card">
+  <h2>🏆 Quiz: How well do you know these stars? (упр. 2)</h2>
+  <p class="muted">Прочитай вопросы и реши, о ком говорят. Нажимай 🔊, чтобы слушать, выбирай вариант ответа. Потом сверься с партнёром: <span class="en">Read and answer the questions in the quiz. Compare your answers with your partner.</span></p>
+  <div id="quizArea"></div>
+  <p>
+    <button class="ok" onclick="checkQuiz()">Проверить</button>
+    <button onclick="revealQuiz()">Показать ответы</button>
+    <span id="quizScore"></span>
+  </p>
+</div>
+
+<!-- ============ GRAMMAR ============ -->
+<div class="card">
+  <h2>📐 Grammar: Comparative / Superlative (упр. 3)</h2>
+  <p>Как из прилагательного сделать «более/самый»? Три правила:</p>
+  <table>
+    <tr><th>Тип слова</th><th>Правило</th><th>Пример</th></tr>
+    <tr><td>Короткое (1 слог): fast, tall</td><td>-er / -est</td><td><span class="en">faster — the fastest</span> <button class="snd" data-t="faster, the fastest">🔊</button></td></tr>
+    <tr><td>Длинное (2+ слога): famous, beautiful</td><td>more / the most</td><td><span class="en">more famous — the most famous</span> <button class="snd" data-t="more famous, the most famous">🔊</button></td></tr>
+    <tr><td>Исключения</td><td>особые формы</td><td><span class="en">good — better — the best; bad — worse — the worst; many — more</span> <button class="snd" data-t="good, better, the best. bad, worse, the worst. many, more.">🔊</button></td></tr>
+  </table>
+  <div class="ex-box">
+    <b>Запомни:</b> после превосходной степени ставим <span class="en">in</span> (в классе, в мире) или <span class="en">of</span> (из группы):<br>
+    <span class="en">He is the tallest boy <u>in</u> the class.</span> <button class="snd" data-t="He is the tallest boy in the class.">🔊</button><br>
+    <span class="en">She is the best singer <u>of</u> all.</span> <button class="snd" data-t="She is the best singer of all.">🔊</button>
+  </div>
+  <h3>Прочитай предложения из упр. 3 и найди степени сравнения</h3>
+  <p class="muted">Слушай, повторяй и скажи, какая степень — сравнительная (than) или превосходная (the …):</p>
+  <div id="ex3List"></div>
+</div>
+
+<!-- ============ AS...AS ============ -->
+<div class="card">
+  <h2>⚖️ as … as / not as … as</h2>
+  <p>Конструкция <span class="en">as + adjective + as</span> показывает, что два человека или предмета <b>одинаковы</b>: <span class="en">Frank is as clever as Jim. (They are both equally clever.)</span> <button class="snd" data-t="Frank is as clever as Jim. They are both equally clever.">🔊</button></p>
+  <p><span class="en">not as + adjective + as</span> — что они <b>не равны</b>: <span class="en">Anna is not as famous as Bill. (Anna hasn&#39;t got as many fans as Bill.)</span> <button class="snd" data-t="Anna is not as famous as Bill. Anna hasn&#39;t got as many fans as Bill.">🔊</button></p>
+  <div class="ex-box"><b>Перевод:</b> Фрэнк такой же умный, как Джим (оба одинаково умные). Анна не такая известная, как Билл (у неё не столько же фанатов).</div>
+</div>
+
+<!-- ============ EX 4 ============ -->
+<div class="card">
+  <h2>✏️ Упр. 4. Compare, as in the example</h2>
+  <p class="muted">Образец: <span class="en">A snail is not as fast as a rabbit.</span> <button class="snd" data-t="A snail is not as fast as a rabbit.">🔊</button> — впиши пропущенные слова и проверь.</p>
+  <div class="row">1. A snail is <input type="text" id="f1" placeholder="not / fast"> fast as a rabbit. <button class="snd" data-t="A snail is not as fast as a rabbit.">🔊</button></div>
+  <div class="row">2. Riding a roller coaster is <input type="text" id="f2" placeholder="exciting / not"> exciting as flying a pirate ship. <button class="snd" data-t="Riding a roller coaster is not as exciting as flying a pirate ship.">🔊</button></div>
+  <div class="row">3. Janie is <input type="text" id="f3" placeholder="funny / not"> funny as Mark. <button class="snd" data-t="Janie is not as funny as Mark.">🔊</button></div>
+  <div class="row">4. Viktor Khorinyak is <input type="text" id="f4" placeholder="well-known / not"> well-known as Jude Law. <button class="snd" data-t="Viktor Khorinyak is not as well-known as Jude Law.">🔊</button></div>
+  <p><button class="ok" onclick="checkFill4()">Проверить</button> <span class="muted">Впиши <b>not as</b> или <b>as</b> (во всех — not as, кроме пропусков внутри: тут везде «not as»!)</span></p>
+</div>
+
+<!-- ============ EX 5 ============ -->
+<div class="card">
+  <h2>🗣 Упр. 5. Use the adverbs to compare yourself</h2>
+  <p class="muted">Наречия тоже сравниваются! Скажи о себе: <span class="en">I run faster than my friend.</span> <button class="snd" data-t="I run faster than my friend.">🔊</button></p>
+  <table>
+    <tr><th>Наречие</th><th>Сравнительная</th><th>Скажи о себе 🔊</th></tr>
+    <tr><td><span class="en">run fast</span> <button class="snd" data-t="run fast">🔊</button></td><td><span class="en">faster</span></td><td><span class="en">I run faster than my friend.</span> <button class="snd" data-t="I run faster than my friend.">🔊</button></td></tr>
+    <tr><td><span class="en">dance well</span> <button class="snd" data-t="dance well">🔊</button></td><td><span class="en">better</span></td><td><span class="en">I dance better than my friend.</span> <button class="snd" data-t="I dance better than my friend.">🔊</button></td></tr>
+    <tr><td><span class="en">speak loudly</span> <button class="snd" data-t="speak loudly">🔊</button></td><td><span class="en">more loudly</span></td><td><span class="en">I speak more loudly than my friend.</span> <button class="snd" data-t="I speak more loudly than my friend.">🔊</button></td></tr>
+    <tr><td><span class="en">ride carefully</span> <button class="snd" data-t="ride carefully">🔊</button></td><td><span class="en">more carefully</span></td><td><span class="en">I ride more carefully than my friend.</span> <button class="snd" data-t="I ride more carefully than my friend.">🔊</button></td></tr>
+  </table>
+  <p class="muted">Игра в паре: один говорит «I run faster…», второй соглашается или спорит: «No way! I run faster than you!» <button class="snd" data-t="No way! I run faster than you!">🔊</button></p>
+</div>
+
+<!-- ============ EX 6 LISTENING ============ -->
+<div class="card">
+  <h2>🎧 Listening: Young Russian stars in figure skating (упр. 6)</h2>
+  <p class="muted">Впиши прилагательное в скобках в правильной форме. ⚠️ Аудиозапись для проверки T/F — из учебника (её надо включить на уроке или дома по книге).</p>
+  <div class="row">1. Shcherbakova and Valieva are two <input type="text" id="g1"> (successful) skaters in Russia.</div>
+  <div class="row">2. Kamila Valieva is <input type="text" id="g2"> (young) than Anna Shcherbakova.</div>
+  <div class="row">3. Kamila Valieva is <input type="text" id="g3"> (talented) jumper in skating.</div>
+  <div class="row">4. So far Anna Shcherbakova is <input type="text" id="g4"> (popular) all over the world.</div>
+  <div class="row">5. By 2022 Shcherbakova has won <input type="text" id="g5"> (many) medals than Kamila Valieva.</div>
+  <p><button class="ok" onclick="checkFill6()">Проверить</button> <button onclick="revealFill6()">Показать ответы</button></p>
+  <div class="ex-box" id="fill6Sentences">
+    Готовые предложения (после проверки слушай целиком):<br>
+    1. <span class="en">Shcherbakova and Valieva are two of the most successful skaters in Russia.</span> <button class="snd" data-t="Shcherbakova and Valieva are two of the most successful skaters in Russia.">🔊</button><br>
+    2. <span class="en">Kamila Valieva is younger than Anna Shcherbakova.</span> <button class="snd" data-t="Kamila Valieva is younger than Anna Shcherbakova.">🔊</button><br>
+    3. <span class="en">Kamila Valieva is the most talented jumper in skating.</span> <button class="snd" data-t="Kamila Valieva is the most talented jumper in skating.">🔊</button><br>
+    4. <span class="en">So far Anna Shcherbakova is the most popular all over the world.</span> <button class="snd" data-t="So far Anna Shcherbakova is the most popular all over the world.">🔊</button><br>
+    5. <span class="en">By 2022 Shcherbakova has won more medals than Kamila Valieva.</span> <button class="snd" data-t="By 2022 Shcherbakova has won more medals than Kamila Valieva.">🔊</button>
+  </div>
+</div>
+
+<!-- ============ EX 7 SPEAKING ============ -->
+<div class="card">
+  <h2>💬 Speaking (упр. 7)</h2>
+  <p class="muted">Выбери трёх людей или персонажей, запиши заметки об их внешности и характере, обсуди с партнёром. Фразы-помощники:</p>
+  <div class="ex-box">
+    <span class="en">He/She is very talented.</span> <button class="snd" data-t="He is very talented.">🔊</button><br>
+    <span class="en">He/She is one of the most famous people in Russia.</span> <button class="snd" data-t="He is one of the most famous people in Russia.">🔊</button><br>
+    <span class="en">He/She is not as old as he/she looks.</span> <button class="snd" data-t="He is not as old as he looks.">🔊</button><br>
+    <span class="en">I think he/she is cleverer than…</span> <button class="snd" data-t="I think he is cleverer than his brother.">🔊</button><br>
+    <span class="en">What is he famous for?</span> <button class="snd" data-t="What is he famous for?">🔊</button>
+  </div>
+</div>
+
+<!-- ============ EX 8 WRITING ============ -->
+<div class="card">
+  <h2>✍️ Writing: Portfolio — свой квиз (упр. 8)</h2>
+  <p>Найди информацию о знаменитых людях из России и составь свою викторину по образцу упр. 2. План:</p>
+  <ul style="margin: 6px 0 6px 20px;">
+    <li>Выбери 3–5 звёзд (спортсмен, актёр, певец…).</li>
+    <li>Для каждой напиши 2–3 факта: где родился(лась), чем известен(на).</li>
+    <li>Добавь 3 варианта ответа A/B/C.</li>
+    <li>Используй степени сравнения: <span class="en">the most talented singer, more successful than…</span> <button class="snd" data-t="the most talented singer, more successful than his friend.">🔊</button></li>
+  </ul>
+  <div class="ex-box"><b>Зачин-образец:</b> <span class="en">Read the questions … who are they talking about?</span> <button class="snd" data-t="Read the questions. Who are they talking about?">🔊</button></div>
+</div>
+
+<!-- ============ HOMEWORK ============ -->
+<div class="card hw">
+  <h2>🏠 Домашнее задание</h2>
+  <p><b>1. Выучи прилагательные из упр. 1 (Vocabulary).</b> Слушай 🔊 и повторяй вслух по 3 раза каждое слово.</p>
+  <div id="hwList"></div>
+  <p>
+    <button onclick="toggleTransHW()">🙈 Спрятать / 👀 показать перевод</button>
+    <button class="ok" onclick="hwQuiz()">🎤 Проверь себя</button>
+  </p>
+  <p class="muted" id="hwQuizOut">Нажми «Проверь себя» — прозвучит случайное слово, вспомни перевод.</p>
+  <p><b>2.</b> Перепиши в тетрадь таблицу из упр. 3 (Grammar Reference) и подчеркни степени сравнения в викторине из упр. 2.</p>
+  <p><b>3. Бонус:</b> начни свою викторину для Portfolio (упр. 8) — один вопрос о любой российской звезде.</p>
+</div>
+
+<footer>Module 4 · Урок 7a · Walk of Fame · Звук работает через синтез речи браузера, интернет и аудиофайлы не нужны</footer>
+</div>
+
+<script>
+// ---------- speak (same engine as toys lesson) ----------
+function speak(t, rate){
+  if(!window.speechSynthesis){ return; }
+  try{
+    speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(t);
+    u.lang = 'en-GB';
+    u.rate = rate || 0.85;
+    var voices = speechSynthesis.getVoices();
+    var v = null;
+    for(var i=0;i<voices.length;i++){
+      if(voices[i].lang && voices[i].lang.indexOf('en-GB')===0){ v = voices[i]; break; }
+    }
+    if(!v){
+      for(var j=0;j<voices.length;j++){
+        if(voices[j].lang && voices[j].lang.indexOf('en')===0){ v = voices[j]; break; }
+      }
+    }
+    if(v){ u.voice = v; }
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+document.addEventListener('click', function(ev){
+  var b = ev.target.closest ? ev.target.closest('button.snd') : null;
+  if(b && b.dataset && b.dataset.t){ speak(b.dataset.t); }
+});
+if(window.speechSynthesis){ speechSynthesis.onvoiceschanged = function(){}; }
+
+// ---------- vocabulary ----------
+var VOCAB = [
+  ['beautiful','красивый'],['handsome','красивый (о мужчине)'],['rich','богатый'],
+  ['attractive','привлекательный'],['famous','известный'],['successful','успешный'],
+  ['great','великий, отличный'],['talented','талантливый'],['smart','умный, сообразительный'],
+  ['well-known','известный, широко знакомый'],['funny','смешной, забавный'],
+  ['clever','умный, смышлёный'],['intelligent','умный, эрудированный']
+];
+function buildVocab(){
+  var html = '';
+  for(var i=0;i<VOCAB.length;i++){
+    html += '<div class="row"><span class="en">'+VOCAB[i][0]+'</span> <button class="snd" data-t="'+VOCAB[i][0]+'">🔊</button> — <span class="ru tr">'+VOCAB[i][1]+'</span></div>';
+  }
+  document.getElementById('vocabList').innerHTML = html;
+}
+var transVisible = true;
+function toggleTrans(){
+  transVisible = !transVisible;
+  var els = document.querySelectorAll('#vocabList .tr');
+  for(var i=0;i<els.length;i++){ els[i].style.display = transVisible ? '' : 'none'; }
+}
+function vocabQuiz(){
+  var i = Math.floor(Math.random()*VOCAB.length);
+  speak(VOCAB[i][0], 0.8);
+  document.getElementById('vocabQuizOut').textContent = '🔊 ' + VOCAB[i][0] + ' — перевод: ' + VOCAB[i][1];
+}
+
+// ---------- quiz ----------
+var QUIZ = [
+  { text: "He is an American actor and film producer. Born in Los Angeles, he began his career in the late 1980s. He achieved international stardom with \u2018Titanic\u2019 (1997) and sought roles in other genres, including crime drama \u2018Catch Me If You Can\u2019 (2002).",
+    ru: "Американский актёр и продюсер из Лос-Анджелеса. Стал мировой звездой после «Титаника» (1997), снимался и в других жанрах, например в криминальной драме «Поймай меня, если сможешь» (2002).",
+    opts: ["A: Douglas Johnson","B: Jude Law","C: Leonardo DiCaprio"], ans: 2 },
+  { text: "He is one of the most handsome actors in film. This blond-haired, blue-eyed man is from England. You may know him from his roles in \u2018The Aviator\u2019 and \u2018Cold Mountain\u2019.",
+    ru: "Один из самых красивых актёров кино. Этот светловолосый голубоглазый мужчина из Англии. Знаком по фильмам «Авиатор» и «Холодная гора».",
+    opts: ["A: Jude Law","B: Bruce Willis","C: Brad Pitt"], ans: 0 },
+  { text: "He is one of Russia\u2019s most successful athletes. He started skating when he was four. One of his greatest achievements was winning Olympic gold in 2006.",
+    ru: "Один из самых успешных спортсменов России. Начал кататься на коньках в 4 года. Одно из величайших достижений — олимпийское золото 2006 года.",
+    opts: ["A: Evgeni Plushenko","B: Alexander Ovechkin","C: Igor Akinfeev"], ans: 0 },
+  { text: "Most of you have seen him in your favourite films about the Last Warrior. He is popular both with adults and children in Russia today. Born in 1991, he has acted in a number of movies and plays in the Moscow theatre.",
+    ru: "Вы видели его в любимых фильмах о «Последнем богатыре». Он популярен и у взрослых, и у детей. Родился в 1991 году, снимается в кино и играет в московском театре.",
+    opts: ["A: Konstantin Khabenski","B: Viktor Khorinyak","C: Fedor Bondarchuk"], ans: 1 },
+  { text: "He was one of Russia\u2019s most talented performers. Born in Siberia, he had devoted fans around the world.",
+    ru: "Один из самых талантливых артистов России. Родился в Сибири, у него были преданные поклонники по всему миру.",
+    opts: ["A: Luciano Pavarotti","B: Julio Iglesias","C: Dmitri Hvorostovsky"], ans: 2 }
+];
+var quizPicks = [null,null,null,null,null];
+function buildQuiz(){
+  var html = '';
+  for(var i=0;i<QUIZ.length;i++){
+    html += '<div class="ex-box"><b>Вопрос '+(i+1)+'</b> <button class="snd" data-t="'+esc(QUIZ[i].text)+'">🔊</button>';
+    html += '<p>'+QUIZ[i].text+'</p><p class="ru muted">'+QUIZ[i].ru+'</p>';
+    for(var j=0;j<QUIZ[i].opts.length;j++){
+      html += '<button class="opt" id="q'+i+'o'+j+'" onclick="pick('+i+','+j+')">'+QUIZ[i].opts[j]+'</button> ';
+    }
+    html += '</div>';
+  }
+  document.getElementById('quizArea').innerHTML = html;
+}
+function esc(s){ return s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+function pick(qi, oi){
+  quizPicks[qi] = oi;
+  for(var j=0;j<QUIZ[qi].opts.length;j++){
+    var el = document.getElementById('q'+qi+'o'+j);
+    el.className = 'opt';
+    el.style.borderColor = '';
+    el.style.background = '';
+  }
+  var sel = document.getElementById('q'+qi+'o'+oi);
+  sel.style.borderColor = '#0f3460';
+  sel.style.background = '#e3ecf5';
+  speak(QUIZ[qi].opts[oi].slice(3));
+}
+function checkQuiz(){
+  var score = 0;
+  for(var i=0;i<QUIZ.length;i++){
+    for(var j=0;j<QUIZ[i].opts.length;j++){
+      var el = document.getElementById('q'+i+'o'+j);
+      if(j === QUIZ[i].ans){ el.style.background = '#d9f4e3'; el.style.borderColor = '#2e9e5b'; }
+      else if(quizPicks[i] === j){ el.style.background = '#fde2e2'; el.style.borderColor = '#e94560'; }
+    }
+    if(quizPicks[i] === QUIZ[i].ans){ score++; }
+  }
+  document.getElementById('quizScore').textContent = ' Правильно: ' + score + ' из 5';
+  speak('You have ' + score + ' correct answers out of five.');
+}
+function revealQuiz(){
+  for(var i=0;i<QUIZ.length;i++){
+    var el = document.getElementById('q'+i+'o'+QUIZ[i].ans);
+    el.style.background = '#d9f4e3';
+    el.style.borderColor = '#2e9e5b';
+  }
+  document.getElementById('quizScore').textContent = ' Ответы: 1C, 2A, 3A, 4B, 5C';
+}
+
+// ---------- ex3 sentences ----------
+var EX3 = [
+  "He is the tallest boy in the class.",
+  "It is the funniest film I have ever seen.",
+  "She is more intelligent than him.",
+  "Jude Law is the most attractive man in the world.",
+  "Betty is more beautiful than Eva.",
+  "He learns faster than her.",
+  "She speaks more quietly than him.",
+  "She speaks English best of all in the class."
+];
+var EX3_RU = [
+  "Он самый высокий мальчик в классе.",
+  "Это самый смешной фильм, который я когда-либо видел(а).",
+  "Она умнее, чем он.",
+  "Джуд Лоу — самый привлекательный мужчина в мире.",
+  "Бетти красивее, чем Ева.",
+  "Он учится быстрее, чем она.",
+  "Она говорит тише, чем он.",
+  "Она говорит по-английски лучше всех в классе."
+];
+function buildEx3(){
+  var html = '';
+  for(var i=0;i<EX3.length;i++){
+    html += '<div class="row">'+(i+1)+'. <span class="en">'+EX3[i]+'</span> <button class="snd" data-t="'+esc(EX3[i])+'">🔊</button> <span class="ru muted">— '+EX3_RU[i]+'</span></div>';
+  }
+  document.getElementById('ex3List').innerHTML = html;
+}
+
+// ---------- fill-ins ----------
+function setField(id, verdict){
+  var el = document.getElementById(id);
+  if(!el) return;
+  el.className = verdict;
+}
+function checkFill4(){
+  var answers = ['not as','not as','not as','not as'];
+  for(var i=1;i<=4;i++){
+    var v = document.getElementById('f'+i).value.trim().toLowerCase();
+    setField('f'+i, v === answers[i-1] ? 'ok' : 'wrong');
+  }
+}
+function checkFill6(){
+  var answers = ['the most successful','younger','the most talented','the most popular','more'];
+  for(var i=1;i<=5;i++){
+    var v = document.getElementById('g'+i).value.trim().toLowerCase();
+    setField('g'+i, v === answers[i-1] ? 'ok' : 'wrong');
+  }
+}
+function revealFill6(){
+  var answers = ['the most successful','younger','the most talented','the most popular','more'];
+  for(var i=1;i<=5;i++){ document.getElementById('g'+i).value = answers[i-1]; }
+  speak('Number one. Two of the most successful skaters in Russia. Number two. Younger than Anna Shcherbakova. Number three. The most talented jumper in skating. Number four. The most popular all over the world. Number five. More medals than Kamila Valieva.', 0.8);
+}
+
+// ---------- homework ----------
+var transVisibleHW = true;
+function buildHW(){
+  var html = '';
+  for(var i=0;i<VOCAB.length;i++){
+    html += '<div class="row"><span class="en">'+VOCAB[i][0]+'</span> <button class="snd" data-t="'+VOCAB[i][0]+'">🔊</button> — <span class="ru trhw">'+VOCAB[i][1]+'</span></div>';
+  }
+  document.getElementById('hwList').innerHTML = html;
+}
+function toggleTransHW(){
+  transVisibleHW = !transVisibleHW;
+  var els = document.querySelectorAll('#hwList .trhw');
+  for(var i=0;i<els.length;i++){ els[i].style.display = transVisibleHW ? '' : 'none'; }
+}
+function hwQuiz(){
+  var i = Math.floor(Math.random()*VOCAB.length);
+  speak(VOCAB[i][0], 0.8);
+  document.getElementById('hwQuizOut').textContent = '🔊 ' + VOCAB[i][0] + ' — перевод: ' + VOCAB[i][1];
+}
+
+// ---------- init ----------
+buildVocab();
+buildQuiz();
+buildEx3();
+buildHW();
+</script>
+</body>
+</html>
