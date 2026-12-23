@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Module 4 · 7a-b — Toys for Little Betsy!</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',Arial,sans-serif;background:#f0f7f4;color:#222;padding:12px;max-width:760px;margin:0 auto;line-height:1.45}
+  h1{background:#1a9e6e;color:#fff;padding:14px 16px;border-radius:14px;font-size:1.35em;text-align:center}
+  h1 small{display:block;font-size:.65em;font-weight:normal;opacity:.9;margin-top:4px}
+  h2{background:#e8f6ef;color:#0d7a4f;border-left:6px solid #1a9e6e;padding:10px 12px;border-radius:8px;margin:26px 0 12px;font-size:1.15em}
+  .tag{display:inline-block;background:#ffcc00;color:#5b4a00;font-weight:bold;border-radius:8px;padding:2px 10px;font-size:.8em;margin-right:6px}
+  section{background:#fff;border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.08);padding:16px 14px;margin:14px 0}
+  .note{background:#fffbe6;border:1px solid #f0d860;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:.95em}
+  /* слова */
+  .words{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+  .word{background:#eef9f3;border:2px solid #bfe6d3;border-radius:12px;padding:12px 10px;text-align:center;cursor:pointer;transition:.15s;user-select:none}
+  .word:active,.word.playing{background:#1a9e6e;color:#fff;transform:scale(.97)}
+  .word b{font-size:1.1em;display:block}
+  .word span{font-size:.85em;color:#666}
+  .word.playing span{color:#d8f5e8}
+  /* диалог */
+  .line{display:flex;gap:8px;align-items:flex-start;margin:8px 0;background:#f6fbf8;border-radius:10px;padding:8px 10px;cursor:pointer}
+  .line:active,.line.playing{background:#d9f2e6}
+  .line .en{font-weight:600}
+  .line .ru{font-size:.85em;color:#777;display:block}
+  .speakbtn{background:#1a9e6e;color:#fff;border:none;border-radius:20px;padding:8px 16px;font-size:1em;cursor:pointer;margin:4px 6px 4px 0}
+  .speakbtn:active{background:#0d7a4f}
+  .task{background:#f2f2f2;border-radius:10px;padding:10px 12px;margin:8px 0}
+  /* поезда и сортировка */
+  .dragg{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+  .chip{background:#ffe9c9;border:2px solid #f0b860;border-radius:20px;padding:8px 14px;cursor:pointer;font-weight:600;user-select:none}
+  .chip:active{transform:scale(.95)}
+  .chip.moved{opacity:.35}
+  .train{border:2px dashed #b0b0b0;border-radius:12px;padding:10px;margin:10px 0;min-height:60px}
+  .train h3{font-size:1em;margin-bottom:6px}
+  #trainA{background:#eaf3ff}#trainAN{background:#fff0ea}
+  .train .chip{background:#fff}
+  .dropzone{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+  .item{display:flex;align-items:center;gap:10px;background:#f6fbf8;border-radius:10px;padding:10px}
+  .item .sent{flex:1;font-size:1.05em}
+  .blank{display:inline-block;min-width:44px;border-bottom:2px solid #999;text-align:center;font-weight:bold;color:#1a9e6e}
+  .ab{display:flex;gap:6px}
+  .ab button{border:2px solid #1a9e6e;background:#fff;color:#1a9e6e;font-weight:bold;border-radius:8px;padding:6px 14px;cursor:pointer;font-size:1em}
+  .ab button.sel{background:#1a9e6e;color:#fff}
+  .item.ok{background:#e4f9e8}.item.bad{background:#fdeaea}
+  .checkbtn{background:#ff9800;color:#fff;border:none;border-radius:20px;padding:10px 22px;font-size:1.05em;cursor:pointer;font-weight:bold}
+  .result{margin-left:12px;font-weight:bold}
+  /* таблица фонетики */
+  .phheader{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}
+  .phheader div{background:#eef;text-align:center;border-radius:8px;padding:6px;font-weight:bold}
+  .phgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .phcol{border:2px dashed #b0b0b0;border-radius:12px;min-height:120px;padding:8px}
+  .phcol .chip{display:block;text-align:center;margin:0 auto 6px}
+  /* ошибка-исправление */
+  .fixbtn{background:#5c6bc0;color:#fff;border:none;border-radius:20px;padding:8px 16px;cursor:pointer;margin-top:6px}
+  .hidden{display:none}
+  footer{text-align:center;color:#888;font-size:.85em;margin:20px 0}
+</style>
+</head>
+<body>
+
+<h1>Toys for Little Betsy!<small>Spotlight · Module 4 · Уроки 7a и 7b · с озвучкой 🔊</small></h1>
+
+<!-- ================= МИНИ-УРОК: A / AN ================= -->
+<section>
+<h2><span class="tag">Мини-урок</span> A или AN? Артикли по-простому</h2>
+<div class="note">
+<p>В английском языке перед предметом почти всегда стоит маленькое словечко — <b>артикль</b>. По-русски так сказать нельзя, поэтому правило простое, его легко запомнить:</p>
+<p style="margin:8px 0"><b>a</b> — если слово начинается на <b>согласный звук</b>: a ball, a train, a doll.<br>
+<b>an</b> — если слово начинается на <b>гласный звук</b> (a, e, i, o, u): an apple, an egg, an elephant.</p>
+<p>🎧 Нажми — послушай: <button class="speakbtn" onclick="speak('a ball')">a ball</button><button class="speakbtn" onclick="speak('an apple')">an apple</button><button class="speakbtn" onclick="speak('an elephant')">an elephant</button></p>
+<p style="margin-top:8px">Важно: смотрим на <b>звук</b>, а не на букву. Например, <i>umbrella</i> начинается с буквы u, но звук гласный — поэтому <b>an umbrella</b>. А <i>unicycle</i> начинается со звука [й] — <b>a unicycle</b>. Пока для второго класса достаточно запомнить: гласная буква в начале — <b>an</b>, согласная — <b>a</b>.</p>
+<p>Запомни наши фразы-подсказки: <b>This is a doll</b> (Это кукла — рядом) и <b>That is an elephant</b> (То — слон — подальше). <b>This</b> — вот это, рядом; <b>That</b> — вон то, дальше.</p>
+<p>🔊 <button class="speakbtn" onclick="speak('This is a doll')">This is a doll</button><button class="speakbtn" onclick="speak('That is an elephant')">That is an elephant</button></p>
+</div>
+</section>
+
+<!-- ================= 7A СЛОВА ================= -->
+<section>
+<h2><span class="tag">7a</span> 1. Слушай и повторяй</h2>
+<p class="note">Нажми на картинку-слово — послушай. Скажи вслух за диктором!</p>
+<div class="words" id="words"></div>
+</section>
+
+<!-- ================= CHIT-CHAT ================= -->
+<section>
+<h2><span class="tag">7a</span> 2. Chit-Chat: поговори с одноклассником</h2>
+<div class="line" onclick="speak('Whose is this musical box?')"><span class="speakbtn">🔊</span><div><span class="en">Whose is this musical box?</span><span class="ru">Чья это музыкальная шкатулка?</span></div></div>
+<div class="line" onclick="speak(`It's Mum's.`)"><span class="speakbtn">🔊</span><div><span class="en">It's Mum's.</span><span class="ru">Это мамина.</span></div></div>
+<p class="note">Поиграй: ученик А спрашивает про любую вещь, ученик Б отвечает: <i>It's …'s</i> — «это (чей-то)». Скажи про свой портфель: <i>Whose is this school bag? — It's my sister's!</i></p>
+</section>
+
+<!-- ================= ДИАЛОГ ================= -->
+<section>
+<h2><span class="tag">7a</span> 3. Диалог: Betsy's toys / Lulu's and Larry's toys</h2>
+<p class="note">Выбери заголовок: чьи это игрушки? Потом послушай диалог и проверь себя.</p>
+<button class="speakbtn" onclick="playAll()">▶️ Прослушать весь диалог</button>
+<button class="speakbtn" onclick="stopAll()">⏹ Стоп</button>
+<div id="dialog"></div>
+</section>
+
+<!-- ================= ИСПРАВЬ ОШИБКУ ================= -->
+<section>
+<h2><span class="tag">7a</span> 4. Прочитай и исправь ошибку</h2>
+<div class="task"><b>Look! This is my rocking horse and that's my elephant.</b>
+<button class="speakbtn" onclick="speak('Look! This is my rocking horse and that is my elephant.')">🔊 Слушать</button>
+<br><button class="fixbtn" onclick="document.getElementById('fixans').classList.remove('hidden')">Показать ответ</button>
+<div id="fixans" class="hidden note" style="margin-top:8px">Ларри перепутал игрушки местами. Правильно: <b>Look! This is my elephant and that's my rocking horse.</b> <button class="speakbtn" onclick="speak('Look! This is my elephant and that is my rocking horse.')">🔊</button></div>
+</div>
+</section>
+
+<!-- ================= ПОЕЗДА A/AN ================= -->
+<section>
+<h2><span class="tag">7b</span> 1. Посади слова на правильный поезд</h2>
+<p class="note">Нажми на слово, потом на поезд, куда оно должно сесть. Снова нажми — слово встанет в другой поезд. Потом проверь!</p>
+<div class="dragg" id="trainpool"></div>
+<div class="train" id="trainA"><h3>🚂 Поезд «a»</h3><div class="dragg" data-train="a"></div></div>
+<div class="train" id="trainAN"><h3>🚂 Поезд «an»</h3><div class="dragg" data-train="an"></div></div>
+<button class="checkbtn" onclick="checkTrains()">Проверить поезда</button><span class="result" id="trainRes"></span>
+</section>
+
+<!-- ================= THIS IS / THAT IS ================= -->
+<section>
+<h2><span class="tag">7b</span> 2. This is … или That is …? Выбери a/an</h2>
+<p class="note">Посмотри на картинку в учебнике и скажи. Нажми <b>a</b> или <b>an</b>, потом «Проверить».</p>
+<div class="dropzone" id="abEx"></div>
+<button class="checkbtn" onclick="checkAB()">Проверить</button><span class="result" id="abRes"></span>
+<button class="fixbtn" onclick="checkAB(true)">Показать ответы</button>
+</section>
+
+<!-- ================= ФОНИКА OO ================= -->
+<section>
+<h2><span class="tag">7b</span> 3. Слушай и повторяй. Буквосочетание Oo</h2>
+<div class="line" onclick="speak('Rose, close your book and go home.',0.75)"><span class="speakbtn">🔊</span><div><span class="en">Rose, close your book and go home.</span><span class="ru">Роуз, закрой книгу и иди домой.</span></div></div>
+<div class="line" onclick="speak('Bob, put the dog and the frog into the toy box.',0.75)"><span class="speakbtn">🔊</span><div><span class="en">Bob, put the dog and the frog into the toy box.</span><span class="ru">Боб, посади собаку и жабу в игрушечную коробку.</span></div></div>
+<p class="note">В первом предложении O читается как [əʊ] (закрытый слог-«окно»), во втором — как [ɒ] (короткое «о»). Послушай оба и повтори.</p>
+</section>
+
+<!-- ================= ТАБЛИЦА ЗВУКОВ ================= -->
+<section>
+<h2><span class="tag">7b</span> 4. Разложи слова по звукам</h2>
+<p class="note">Нажми на слово, потом на столбик. Слушай слово кнопкой 🔊 рядом.</p>
+<div class="dragg" id="phpool"></div>
+<div class="phheader"><div>/əʊ/ 🔊</div><div>/ɒ/ 🔊</div></div>
+<div class="phgrid">
+  <div class="phcol" data-ph="ou"></div>
+  <div class="phcol" data-ph="o"></div>
+</div>
+<button class="checkbtn" onclick="checkPH()">Проверить</button><span class="result" id="phRes"></span>
+</section>
+
+<!-- ================= ИГРА ================= -->
+<section>
+<h2><span class="tag">7b</span> 5. Давай поиграем!</h2>
+<p class="note">Нажми кнопку — выпадет случайная вещь. Спроси: <i>Whose is this …?</i> — и ответь: <i>It's …'s.</i></p>
+<button class="speakbtn" onclick="playGame()">🎲 Новая вещь</button>
+<div class="task" id="gameOut" style="display:none;margin-top:10px"><b id="gameEn"></b><br><span class="ru" id="gameRu"></span><br><button class="speakbtn" onclick="speak(document.getElementById('gameQ').textContent)">🔊 Спросить</button><span id="gameQ" class="hidden"></span></div>
+</section>
+
+
+<!-- ================= ДОМАШНЕЕ ЗАДАНИЕ ================= -->
+<section style="background:#fff3d6;border:2px solid #f5a623;border-radius:16px;padding:16px 18px;margin-top:10px">
+<h2>🏠 Домашнее задание</h2>
+<p class="note"><b>Выучи слова из упражнения 1 (7a).</b> Нажимай 🔊 и повторяй вслух за диктором по 3 раза каждое слово.</p>
+<div id="hwWords"></div>
+<button class="speakbtn" onclick="toggleHwRu()" id="hwToggle">🙈 Спрятать перевод</button>
+<button class="speakbtn" onclick="hwQuiz()">🎤 Проверь себя</button>
+<div class="task hidden" id="hwQuizOut" style="margin-top:10px">
+  <b id="hwQuizEn"></b> <button class="speakbtn" onclick="speak(document.getElementById('hwQuizEn').textContent)">🔊</button>
+  <br><button class="fixbtn" onclick="hwShowRu()">Показать перевод</button>
+  <div id="hwQuizRu" class="hidden note" style="margin-top:6px"></div>
+</div>
+<p class="note" style="margin-top:10px">Бонус (по желанию): прочитай диалог из упр. 3 вслух дома — родителям или игрушкам 🧸</p>
+</section>
+
+<footer>Module 4 · Урок 7a–7b · Звук работает через синтез речи браузера (нужен интернет-браузер, аудиофайлы не требуются)</footer>
+
+<script>
+// ---------- синтез речи ----------
+let voice = null;
+function pickVoice(){
+  const vs = speechSynthesis.getVoices();
+  voice = vs.find(v=>v.lang==='en-GB') || vs.find(v=>v.lang.startsWith('en')) || null;
+}
+if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function speak(text, rate=0.85){
+  if(!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang='en-GB'; if(voice) u.voice=voice; u.rate=rate;
+  speechSynthesis.speak(u);
+}
+let queue=[];
+function playAll(){ dialogLines.forEach(l=>queue.push(l.en)); playNext(); }
+function playNext(){ if(!queue.length) return; const t=queue.shift(); const u=new SpeechSynthesisUtterance(t); u.lang='en-GB'; if(voice)u.voice=voice; u.rate=0.85; u.onend=playNext; speechSynthesis.speak(u); }
+function stopAll(){ speechSynthesis.cancel(); queue=[]; }
+
+// ---------- слова ----------
+const WORDS=[
+ {en:'musical box',ru:'музыкальная шкатулка',num:1},
+ {en:'tea set',ru:'чайный сервиз',num:2},
+ {en:'doll',ru:'кукла',num:3},
+ {en:'elephant',ru:'слон',num:4},
+ {en:'rocking horse',ru:'лошадка-качалка',num:5},
+ {en:'aeroplane',ru:'самолёт',num:6},
+ {en:'train',ru:'поезд',num:7},
+ {en:'ball',ru:'мяч',num:8}
+];
+document.getElementById('words').innerHTML = WORDS.map((w,i)=>
+ `<div class="word" id="w${i}" onclick="playWord(${i})"><b>${w.num}. ${w.en}</b><span>${w.ru}</span></div>`).join('');
+function playWord(i){
+  speak(WORDS[i].en);
+  const el=document.getElementById('w'+i);
+  el.classList.add('playing');
+  setTimeout(()=>el.classList.remove('playing'),1200);
+}
+
+// ---------- диалог ----------
+const dialogLines=[
+ {who:'Бетси', en:"Look at our toys, Nanny!", ru:"Посмотри на наши игрушки, Няня!"},
+ {who:'Няня', en:"They're little Betsy's toys now!", ru:"Теперь это игрушки маленькой Бетси!"},
+ {who:'Лулу', en:"What's this?", ru:"Что это?"},
+ {who:'Няня', en:"It's a tea set.", ru:"Это чайный сервиз."},
+ {who:'Лулу', en:"Whose is this musical box?", ru:"Чья это музыкальная шкатулка?"},
+ {who:'Няня', en:"It's Mum's. Listen!", ru:"Это мамина. Послушай!"},
+ {who:'Ларри', en:"Look! This is my elephant and that's my rocking horse.", ru:"Смотри! Это мой слон, а вон там — моя лошадка-качалка."},
+ {who:'Лулу', en:"Oh, what's wrong?", ru:"Ой, что случилось?"},
+ {who:'Няня', en:"Let me see.", ru:"Дай-ка посмотреть."},
+ {who:'Ларри', en:"Wow! Thank you, Nanny.", ru:"Ух ты! Спасибо, Няня."},
+ {who:'Няня', en:"Try again, Larry!", ru:"Попробуй ещё раз, Ларри!"}
+];
+document.getElementById('dialog').innerHTML = dialogLines.map((l,i)=>
+ `<div class="line" id="d${i}" onclick="speak(dialogLines[${i}].en)"><span class="speakbtn">🔊</span><div><span class="en">${l.who}: ${l.en}</span><span class="ru">${l.ru}</span></div></div>`).join('');
+
+// ---------- поезда a/an ----------
+const TRAINWORDS=['tea set','egg','animal','pencil','ruler','umbrella','rocking horse','orange'];
+const TRAINANS={ 'tea set':'a','egg':'an','animal':'an','pencil':'a','ruler':'a','umbrella':'an','rocking horse':'a','orange':'an' };
+let trainState={}; // слово -> 'a'|'an'|null
+document.getElementById('trainpool').innerHTML = TRAINWORDS.map(w=>
+ `<span class="chip" id="tc-${w}" onclick="tapTrain('${w}')">${w} 🔊</span>`).join('');
+TRAINWORDS.forEach(w=>trainState[w]=null);
+function tapTrain(w){
+  speak((TRAINANS[w]==='an'?'an ':'a ')+w);
+  // цикл: pool -> a -> an -> pool
+  const zones=['pool','a','an'];
+  let cur = trainState[w]===null?'pool':trainState[w];
+  const next = zones[(zones.indexOf(cur)+1)%3];
+  trainState[w]= next==='pool'?null:next;
+  const chip=document.getElementById('tc-'+w);
+  document.querySelector(`[data-train="${next}"]`).appendChild(chip);
+  chip.classList.toggle('moved', next!=='pool');
+}
+function checkTrains(){
+  let ok=0;
+  TRAINWORDS.forEach(w=>{ const good=TRAINANS[w]; const got=trainState[w];
+    const chip=document.getElementById('tc-'+w);
+    chip.style.background = got===good ? '#c8f5d0' : (got===null?'#ffe9c9':'#ffd6d6');
+    chip.style.borderColor= got===good ? '#2ecc40' : (got===null?'#f0b860':'#e74c3c');
+    if(got===good) ok++;
+  });
+  document.getElementById('trainRes').textContent=` ${ok} из ${TRAINWORDS.length} правильно`;
+}
+
+// ---------- This is / That is ----------
+const AB=[
+ {n:1,word:'tea set',art:'a',ru:'чайный сервиз'},
+ {n:2,word:'apple',art:'an',ru:'яблоко'},
+ {n:3,word:'train',art:'a',ru:'поезд'},
+ {n:4,word:'ball',art:'a',ru:'мяч'},
+ {n:5,word:'ruler',art:'a',ru:'линейка'},
+ {n:6,word:'egg',art:'an',ru:'яйцо'},
+ {n:7,word:'pencil case',art:'a',ru:'пенал'},
+ {n:8,word:'banana',art:'a',ru:'банан'}
+];
+let abSel={};
+document.getElementById('abEx').innerHTML = AB.map((it,i)=>
+ `<div class="item" id="ab${i}"><span style="min-width:22px;font-weight:bold">${it.n}.</span>
+  <span class="sent">This is <span class="blank" id="blank${i}">?</span> ${it.word}.</span>
+  <button class="speakbtn" onclick="speak('This is ${it.art} ${it.word}')">🔊</button>
+  <span class="ab"><button id="ab${i}a" onclick="pickAB(${i},'a')">a</button><button id="ab${i}an" onclick="pickAB(${i},'an')">an</button></span>
+ </div>`).join('');
+AB.forEach((it,i)=>abSel[i]=null);
+function pickAB(i,choice){
+  abSel[i]=choice;
+  document.getElementById('ab'+i+'a').classList.toggle('sel',choice==='a');
+  document.getElementById('ab'+i+'an').classList.toggle('sel',choice==='an');
+  document.getElementById('blank'+i).textContent=choice;
+}
+function checkAB(showOnly=false){
+  let ok=0;
+  AB.forEach((it,i)=>{
+    const good=it.art, got=showOnly?null:abSel[i];
+    if(showOnly){ document.getElementById('blank'+i).textContent=good; }
+    const item=document.getElementById('ab'+i);
+    item.classList.remove('ok','bad');
+    if(showOnly) return;
+    if(got===good){item.classList.add('ok');ok++;}
+    else if(got!==null){item.classList.add('bad');}
+  });
+  document.getElementById('abRes').textContent = showOnly ? '' : ` ${ok} из ${AB.length} правильно`;
+}
+
+// ---------- фонетика ----------
+const PH=['nose','close','frog','dog','open','hot','box','home','doll','no'];
+const PHANS={nose:'ou',close:'ou',frog:'o',dog:'o',open:'ou',hot:'o',box:'o',home:'ou',doll:'o',no:'ou'};
+let phState={};
+document.getElementById('phpool').innerHTML = PH.map(w=>
+ `<span class="chip" id="pc-${w}" onclick="tapPH('${w}')"><span onclick="event.stopPropagation();speak('${w}')">🔊</span> ${w}</span>`).join('');
+PH.forEach(w=>phState[w]=null);
+function tapPH(w){
+  speak(w);
+  const zones=['pool','ou','o'];
+  let cur = phState[w]===null?'pool':phState[w];
+  const next = zones[(zones.indexOf(cur)+1)%3];
+  phState[w]= next==='pool'?null:next;
+  const chip=document.getElementById('pc-'+w);
+  document.querySelector(`[data-ph="${next}"]`).appendChild(chip);
+  chip.classList.toggle('moved', next!=='pool');
+}
+function checkPH(){
+  let ok=0;
+  PH.forEach(w=>{ const got=phState[w], good=PHANS[w];
+    const chip=document.getElementById('pc-'+w);
+    chip.style.background = got===good ? '#c8f5d0' : (got===null?'#ffe9c9':'#ffd6d6');
+    chip.style.borderColor= got===good ? '#2ecc40' : (got===null?'#f0b860':'#e74c3c');
+    if(got===good) ok++;
+  });
+  document.getElementById('phRes').textContent=` ${ok} из ${PH.length} правильно`;
+}
+
+// ---------- игра ----------
+const THINGS=[['pen','ручка','Anna'],['ruler','линейка','Larry'],['ball','мяч','Betsy'],['tea set','чайный сервиз','Mum'],['musical box','музыкальная шкатулка','Nanny'],['doll','кукла','Lulu'],['pencil case','пенал','Pasha'],['apple','яблоко','Mum']];
+function playGame(){
+  const t=THINGS[Math.floor(Math.random()*THINGS.length)];
+  document.getElementById('gameOut').style.display='block';
+  document.getElementById('gameQ').textContent=`Whose is this ${t[0]}?`;
+  document.getElementById('gameEn').innerHTML=`Whose is this <b>${t[0]}</b>? — Whose is this ${t[0]}?`;
+  document.getElementById('gameRu').textContent=`(${t[1]} — чья?) Ответь: It's ${t[2]}'s!`;
+  speak(`Whose is this ${t[0]}?`);
+}
+
+// ---------- домашнее задание ----------
+document.getElementById('hwWords').innerHTML = WORDS.map(w=>
+ `<div class="line"><span class="speakbtn" onclick="speak('${w.en}')">🔊</span><div><span class="en">${w.en}</span><span class="ru" id="hwru-${w.num}">${w.ru}</span></div></div>`).join('');
+let hwHidden=false;
+function toggleHwRu(){
+  hwHidden=!hwHidden;
+  WORDS.forEach(w=>{document.getElementById('hwru-'+w.num).style.visibility=hwHidden?'hidden':'visible';});
+  document.getElementById('hwToggle').textContent = hwHidden?'👀 Показать перевод':'🙈 Спрятать перевод';
+}
+let hwWord=null;
+function hwQuiz(){
+  hwWord=WORDS[Math.floor(Math.random()*WORDS.length)];
+  const out=document.getElementById('hwQuizOut');
+  out.classList.remove('hidden');
+  document.getElementById('hwQuizEn').textContent=hwWord.en;
+  document.getElementById('hwQuizRu').classList.add('hidden');
+  speak(hwWord.en);
+}
+function hwShowRu(){
+  if(!hwWord) return;
+  document.getElementById('hwQuizRu').textContent=hwWord.ru;
+  document.getElementById('hwQuizRu').classList.remove('hidden');
+}
+</script>
+</body>
+</html>
